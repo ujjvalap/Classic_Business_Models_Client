@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Classic Business Model</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- CSS File -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<!-- Navbar -->
+<header class="navbar">
+
+    <a th:href="@{/}" class="brand">
+        <i class="fa-regular fa-building"></i>
+        <span>Classic Business Model</span>
+    </a>
+
+</header>
+
+
+<!-- Welcome Section -->
+<section class="hero">
+
+    <h2>Welcome to</h2>
+
+    <h1>Classic Models</h1>
+
+    <p>Select your team member to explore their module.</p>
+
+    <div class="hero-line"></div>
+
+</section>
+
+
+<!-- Team Section -->
+<section class="team">
+
+    <div class="team-heading">
+        <span></span>
+
+        <h3>
+            <i class="fa-solid fa-users"></i>
+            Our Team Members
+        </h3>
+
+        <span></span>
+    </div>
+
+
+    <!-- Team Member Cards -->
+    <div class="team-grid">
+
+        <div class="card"
+             th:each="m : ${members}"
+             th:classappend="${m.featured} ? ' featured' : ''">
+
+            <!-- Member Image (Clickable) -->
+            <a th:href="${m.link}" class="member-image">
+
+                <img th:src="@{/images/{photo}(photo=${m.photo})}"
+                     th:alt="${m.name}">
+
+            </a>
+
+            <!-- Member Name -->
+            <h4 th:text="${m.name}">Member Name</h4>
+
+            <!-- Module Name -->
+            <span class="role" th:text="${m.role}">
+                Module Name
+            </span>
+
+            <!-- Module Description -->
+            <p class="description" th:text="${m.description}">
+                Module Description
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+</body>
+</html>
