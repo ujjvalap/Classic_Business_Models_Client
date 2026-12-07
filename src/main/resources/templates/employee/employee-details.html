@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Employee Details</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet"
+          href="../../static/css/employee-layout.css"
+          th:href="@{/css/employee-layout.css}">
+    <link rel="stylesheet"
+          href="../../static/css/employee-details.css"
+          th:href="@{/css/employee-details.css}">
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    <!-- FIXED-HEIGHT LEFT SIDEBAR (ClassicModels) -->
+    <aside th:replace="~{fragments/sidebar :: sidebar('employees')}"></aside>
+
+    <!-- CONTENT -->
+    <main class="content">
+        <section class="panel-card">
+
+            <div class="section-header">
+                <div class="header-title-wrap">
+                    <div class="header-icon">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div>
+                        <h1>Employee Details</h1>
+                        <p>Complete employee information</p>
+                    </div>
+                </div>
+
+                <a href="employee-list.html" th:href="@{/employees}" class="btn btn-back">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Back</span>
+                </a>
+            </div>
+
+            <div class="details-container">
+
+                <!-- LEFT PROFILE CARD -->
+                <div class="profile-card">
+                    <div class="profile-avatar">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+
+                    <h2 th:text="${employee['firstName'] + ' ' + employee['lastName']}">
+                        Gerard Bond
+                    </h2>
+
+                    <span class="job-badge" th:text="${employee['jobTitle']}">
+                        Sales Manager
+                    </span>
+                </div>
+
+                <!-- RIGHT INFORMATION CARD -->
+                <div class="information-card">
+                    <div class="info-card-header">
+                        Employee Information
+                    </div>
+
+                    <div class="info-list">
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-regular fa-id-badge"></i>
+                                Employee Number
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['employeeNumber']}">1002</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-regular fa-user"></i>
+                                First Name
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['firstName']}">Gerard</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-regular fa-user"></i>
+                                Last Name
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['lastName']}">Bond</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-solid fa-briefcase"></i>
+                                Job Title
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['jobTitle']}">Sales Manager</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-regular fa-envelope"></i>
+                                Email
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['email']}">gerard.bond@company.com</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-solid fa-phone"></i>
+                                Extension
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['extension']}">x5404</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-regular fa-building"></i>
+                                Office
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['officeCity']}">New York</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">
+                                <i class="fa-solid fa-sitemap"></i>
+                                Reporting To
+                            </span>
+                            <span class="info-colon">:</span>
+                            <strong th:text="${employee['managerName'] != null ? employee['managerName'] : 'No Manager'}">
+                                Pamela Castillo
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="details-actions">
+                <a href="employee-list.html"
+                   th:href="@{/employees(modal='edit', editId=${employee['employeeNumber']})}"
+                   class="btn btn-primary">
+                    <i class="fa-solid fa-pen"></i>
+                    <span>Edit Employee</span>
+                </a>
+
+                <a href="employee-list.html"
+                   th:href="@{/employees}"
+                   class="btn btn-secondary">
+                    Back to List
+                </a>
+            </div>
+
+        </section>
+    </main>
+
+</div>
+
+</body>
+</html>
