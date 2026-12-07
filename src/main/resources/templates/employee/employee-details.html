@@ -23,7 +23,7 @@
 
 <div class="main-layout">
 
-    <!-- FIXED-HEIGHT LEFT SIDEBAR (ClassicModels) -->
+    <!-- FIXED LEFT SIDEBAR (ClassicModels) -->
     <aside th:replace="~{fragments/sidebar :: sidebar('employees')}"></aside>
 
     <!-- CONTENT -->
@@ -140,7 +140,7 @@
                                 Reporting To
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['managerName'] != null ? employee['managerName'] : 'No Manager'}">
+                            <strong th:text="${!#strings.isEmpty(employee['managerName']) ? employee['managerName'] : 'No Manager'}">
                                 Pamela Castillo
                             </strong>
                         </div>
@@ -153,7 +153,7 @@
                 <a href="employee-list.html"
                    th:href="@{/employees(modal='edit', editId=${employee['employeeNumber']})}"
                    class="btn btn-primary">
-                    <i class="fa-solid fa-pen"></i>
+                    <i class="fa-solid fa-user-pen"></i>
                     <span>Edit Employee</span>
                 </a>
 

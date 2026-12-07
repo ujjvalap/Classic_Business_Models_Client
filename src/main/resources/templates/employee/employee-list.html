@@ -55,7 +55,7 @@
 
 <div class="main-layout">
 
-    <!-- FIXED-HEIGHT LEFT SIDEBAR (ClassicModels) -->
+    <!-- FIXED LEFT SIDEBAR (ClassicModels) -->
     <aside th:replace="~{fragments/sidebar :: sidebar('employees')}"></aside>
 
     <!-- MAIN CONTENT WORKSPACE -->
@@ -74,35 +74,25 @@
                 </div>
             </div>
 
-            <!-- SEARCH & ADD TOOLBAR -->
+            <!-- SEARCH & ADD TOOLBAR (Zero JS) -->
             <div class="toolbar-row">
                 <form th:action="@{/employees}" method="get" class="search-form">
                     <input type="hidden" name="size" th:value="${size}">
                     <div class="search-input-wrap">
                         <i class="fa-solid fa-magnifying-glass search-leading-icon"></i>
-                        <input type="text"
+                        <input id="employeeSearchInput"
+                               type="text"
                                name="search"
                                th:value="${search}"
                                list="employeeSearchSuggestions"
                                placeholder="Search by name, job title or office (Press Enter)..."
                                autocomplete="off">
                         <datalist id="employeeSearchSuggestions">
-                            <option th:each="emp : ${employeeList}"
-                                    th:value="${emp['firstName']}"></option>
-                            <option th:each="emp : ${employeeList}"
-                                    th:value="${emp['lastName']}"></option>
-                            <option th:each="emp : ${employeeList}"
-                                    th:value="${emp['jobTitle']}"></option>
-                            <option th:each="emp : ${employeeList}"
-                                    th:value="${emp['officeCity']}"></option>
+                            <option th:each="emp : ${employeeList}" th:value="${emp['firstName']}"></option>
+                            <option th:each="emp : ${employeeList}" th:value="${emp['lastName']}"></option>
+                            <option th:each="emp : ${employeeList}" th:value="${emp['jobTitle']}"></option>
+                            <option th:each="emp : ${employeeList}" th:value="${emp['officeCity']}"></option>
                         </datalist>
-                        <a th:if="${!#strings.isEmpty(search)}"
-                           th:href="@{/employees(size=${size})}"
-                           class="search-clear-btn"
-                           title="Clear search"
-                           aria-label="Clear search">
-                            <i class="fa-solid fa-xmark"></i>
-                        </a>
                         <button type="submit"
                                 class="search-submit-btn"
                                 title="Search"
@@ -113,7 +103,8 @@
                 </form>
 
                 <div class="toolbar-actions">
-                    <a th:href="@{/employees(modal='add', search=${search}, page=${page}, size=${size})}"
+                    <a id="addEmployeeBtn"
+                       th:href="@{/employees(modal='add', search=${search}, page=${page}, size=${size})}"
                        class="btn btn-primary">
                         <i class="fa-solid fa-plus"></i>
                         <span>Add Employee</span>
@@ -154,17 +145,19 @@
                         <td class="actions-col">
                             <div class="actions">
                                 <a th:href="@{/employees/view/{id}(id=${emp['employeeNumber']})}"
-                                   class="btn-icon btn-view"
+                                   class="action-pill action-pill-view"
                                    title="View Employee"
                                    aria-label="View Employee">
-                                    <i class="fa-regular fa-eye"></i>
+                                    <i class="fa-solid fa-id-card"></i>
+                                    <span>View</span>
                                 </a>
 
                                 <a th:href="@{/employees(modal='edit', editId=${emp['employeeNumber']}, search=${search}, page=${page}, size=${size})}"
-                                   class="btn-icon btn-edit"
+                                   class="action-pill action-pill-edit"
                                    title="Edit Employee"
                                    aria-label="Edit Employee">
-                                    <i class="fa-solid fa-pen"></i>
+                                    <i class="fa-solid fa-user-pen"></i>
+                                    <span>Edit</span>
                                 </a>
                             </div>
                         </td>
@@ -211,7 +204,7 @@
 
 </div>
 
-<!-- UNIFIED ADD / UPDATE POPUP MODAL (PURE CSS + THYMELEAF, ZERO JS) -->
+<!-- UNIFIED ADD / UPDATE POPUP MODAL (Pure CSS + Thymeleaf, Zero JS) -->
 <div th:if="${modalMode != null}" class="modal-backdrop">
     <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
        class="modal-backdrop-close"
@@ -261,12 +254,11 @@
                     <label for="formJobTitle">Job Title <span class="required-star">*</span></label>
                     <select id="formJobTitle" name="jobTitle" required>
                         <option value="">Select job title</option>
-                        <option value="President" th:selected="${employee['jobTitle'] == 'President'}">President</option>
-                        <option value="VP Sales" th:selected="${employee['jobTitle'] == 'VP Sales'}">VP Sales</option>
-                        <option value="VP Marketing" th:selected="${employee['jobTitle'] == 'VP Marketing'}">VP Marketing</option>
-                        <option value="Sales Manager" th:selected="${employee['jobTitle'] == 'Sales Manager'}">Sales Manager</option>
-                        <option value="Sales Representative" th:selected="${employee['jobTitle'] == 'Sales Representative'}">Sales Representative</option>
-                        <option value="Office Manager" th:selected="${employee['jobTitle'] == 'Office Manager'}">Office Manager</option>
+                        <option th:each="title : ${jobTitles}"
+                                th:value="${title}"
+                                th:text="${title}"
+                                th:selected="${employee['jobTitle'] == title}">
+                        </option>
                     </select>
                 </div>
 
@@ -287,7 +279,7 @@
                         <option th:each="office : ${offices}"
                                 th:value="${office['officeCode']}"
                                 th:text="${office['city']}"
-                                th:selected="${(#strings.toString(employee['officeCode']) == #strings.toString(office['officeCode'])) or (employee['officeCity'] != null and employee['officeCity'] == office['city'])}">
+                                th:selected="${(employee['officeCode'] != null and #strings.toString(employee['officeCode']) == #strings.toString(office['officeCode'])) or (employee['officeCity'] != null and #strings.equalsIgnoreCase(#strings.trim(employee['officeCity']), #strings.trim(office['city'])))}">
                         </option>
                     </select>
                 </div>
@@ -303,13 +295,19 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="formManagerNumber">Reports To</label>
-                    <select id="formManagerNumber" name="managerNumber">
-                        <option value="">Select manager (optional)</option>
+                    <label for="formManagerNumber">
+                        Reports To
+                        <span th:if="${!isEdit or employee['managerNumber'] != null}" class="required-star">*</span>
+                    </label>
+                    <select id="formManagerNumber" name="managerNumber" th:required="${!isEdit or employee['managerNumber'] != null}">
+                        <option value=""
+                                th:text="${(isEdit and employee['managerNumber'] == null) ? 'No Manager' : 'Select manager'}">
+                            Select manager
+                        </option>
                         <option th:each="manager : ${managers}"
                                 th:value="${manager['employeeNumber']}"
-                                th:text="${manager['firstName'] + ' ' + manager['lastName']}"
-                                th:selected="${#strings.toString(employee['managerNumber']) == #strings.toString(manager['employeeNumber'])}">
+                                th:text="${manager['displayName']}"
+                                th:selected="${(employee['managerNumber'] != null and manager['employeeNumber'] != null and #strings.toString(employee['managerNumber']) == #strings.toString(manager['employeeNumber'])) or (!#strings.isEmpty(employee['managerName']) and #strings.equalsIgnoreCase(#strings.trim(employee['managerName']), #strings.trim(manager['displayName'])))}">
                         </option>
                     </select>
                 </div>
