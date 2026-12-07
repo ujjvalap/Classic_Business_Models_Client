@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>ClassicModels - Product Categories</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Common CSS -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <!-- Category CSS -->
+    <link rel="stylesheet" th:href="@{/css/category.css}">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <a th:href="@{ / }" class="sidebar-brand">
+            <i class="fa-solid fa-car-side"></i>
+            <span>ClassicModels</span>
+        </a>
+
+        <nav class="sidebar-menu">
+
+            <a th:href="@{/}" class="menu-item">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </a>
+
+            <a th:href="@{/products}" class="menu-item active">
+                <i class="fa-solid fa-box"></i>
+                <span>Products</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-clipboard-list"></i>
+                <span>Orders</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-users"></i>
+                <span>Customers</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-user-tie"></i>
+                <span>Employees</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-building"></i>
+                <span>Offices</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Payments</span>
+            </a>
+
+
+        </nav>
+      
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Top Header -->
+        <header class="dashboard-header">
+
+            <h3>ClassicModels - Product Categories</h3>
+
+
+
+        </header>
+
+
+        <!-- Category Section -->
+        <section class="category-section">
+
+            <!-- Search -->
+            <div class="category-search">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input type="text"
+                       id="categorySearch"
+                       placeholder="Search categories...">
+
+            </div>
+
+
+            <!-- Category Cards -->
+            <div class="category-grid" id="categoryGrid">
+
+                <!-- Classic Cars -->
+                <a th:href="@{/product-list/{productLine}(productLine='Classic Cars')}"
+                   class="category-card">
+                    <h4>Classic Cars</h4>
+
+                </a>
+
+
+                <!-- Motorcycles -->
+                <a th:href="@{/product-list/{productLine}(productLine='Motorcycles')}"
+                   class="category-card">
+                    <h4>Motorcycles</h4>
+
+                </a>
+
+
+                <!-- Planes -->
+                <a th:href="@{/product-list/{productLine}(productLine='Planes')}"
+                   class="category-card">
+
+                    <h4>Planes</h4>
+
+                </a>
+
+
+                <!-- Ships -->
+                <a th:href="@{/product-list/{productLine}(productLine='Ships')}"
+                   class="category-card">
+
+                    <h4>Ships</h4>
+
+                </a>
+
+
+                <!-- Trains -->
+                <a th:href="@{/product-list/{productLine}(productLine='Trains')}"
+                   class="category-card">
+
+               
+
+                    <h4>Trains</h4>
+
+                </a>
+
+
+                <!-- Trucks and Buses -->
+                <a th:href="@{/product-list/{productLine}(productLine='Trucks and Buses')}"
+                   class="category-card">
+
+                 
+
+                    <h4>Trucks &amp; Buses</h4>
+
+                </a>
+
+
+                <!-- Vintage Cars -->
+                <a th:href="@{/product-list/{productLine}(productLine='Vintage Cars')}"
+                   class="category-card">
+
+               
+
+                    <h4>Vintage Cars</h4>
+
+                </a>
+
+            </div>
+
+            <p id="noCategories" class="no-categories" hidden>
+                No categories found.
+            </p>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- Category Search -->
+<script>
+
+    const searchInput = document.getElementById("categorySearch");
+    const categoryCards = document.querySelectorAll(".category-card");
+    const noCategories = document.getElementById("noCategories");
+
+    searchInput.addEventListener("input", function () {
+
+        const searchValue = this.value.toLowerCase();
+        let visibleCount = 0;
+
+        categoryCards.forEach(function (card) {
+
+            const categoryName =
+                card.querySelector("h4").textContent.toLowerCase();
+
+            if (categoryName.includes(searchValue)) {
+
+                card.style.display = "block";
+                visibleCount++;
+
+            } else {
+
+                card.style.display = "none";
+
+            }
+
+        });
+
+        noCategories.hidden = visibleCount !== 0;
+
+    });
+
+</script>
+
+</body>
+</html>
