@@ -1,0 +1,242 @@
+package com.classicbusinessmodel.classicbusinessmodel;
+
+import com.classicbusinessmodel.classicbusinessmodel.controller.EmployeePageController;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.RestClient;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(EmployeePageController.class)
+@Import(EmployeePageControllerTest.MockBackendConfig.class)
+class EmployeePageControllerTest {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Autowired
+	private MockRestServiceServer mockServer;
+
+	@TestConfiguration
+	static class MockBackendConfig {
+		private final RestClient.Builder builder = RestClient.builder();
+		private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+
+		@Bean
+		MockRestServiceServer mockRestServiceServer() {
+			return server;
+		}
+
+		@Bean
+		@Primary
+		EmployeePageController employeePageController() throws Exception {
+			var ctor = EmployeePageController.class.getDeclaredConstructor(String.class, RestClient.Builder.class);
+			ctor.setAccessible(true);
+			return ctor.newInstance("http://localhost:5000", builder);
+		}
+	}
+
+	@BeforeEach
+	void resetMockServer() {
+		mockServer.reset();
+	}
+
+	@Test
+	void firstPageCallsGetAllDefaultsToSizeTenAndHidesRowSelectorJsAndDelete() throws Exception {
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/get-all?page=0&size=10"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{
+						  "content": [
+						    {"employeeNumber":1002,"firstName":"Gerard","lastName":"Bond","jobTitle":"Sales Manager","officeCity":"New York"}
+						  ],
+						  "number": 0,
+						  "size": 10,
+						  "totalPages": 2
+						}
+						""", MediaType.APPLICATION_JSON));
+
+		mockMvc.perform(get("/employees"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(not(containsString("<script"))))
+				.andExpect(content().string(not(containsString("btn-delete"))))
+				.andExpect(content().string(not(containsString("page-size-pills"))))
+				.andExpect(content().string(not(containsString("<span>Rows:</span>"))))
+				.andExpect(content().string(not(containsString("<span>Previous</span>"))))
+				.andExpect(content().string(not(containsString("search-clear-btn"))))
+				.andExpect(content().string(containsString("<span>Next</span>")))
+				.andExpect(content().string(containsString("ClassicModels")))
+				.andExpect(content().string(containsString("emp-badge")))
+				.andExpect(content().string(containsString("#1002")))
+				.andExpect(content().string(containsString("employeeSearchSuggestions")))
+				.andExpect(content().string(containsString("Gerard")))
+				.andExpect(content().string(containsString("Bond")));
+
+		mockServer.verify();
+	}
+
+	@Test
+	void secondPageShowsPreviousAndKeywordSearchShowsClearLink() throws Exception {
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/get-all?page=1&size=10"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{
+						  "content": [
+						    {"employeeNumber":1143,"firstName":"Anthony","lastName":"Bow","jobTitle":"President","officeCity":"San Francisco"}
+						  ],
+						  "number": 1,
+						  "size": 10,
+						  "totalPages": 2
+						}
+						""", MediaType.APPLICATION_JSON));
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/get-all?page=0&size=10&keyword=Sales"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{
+						  "content": [
+						    {"employeeNumber":1056,"firstName":"Pamela","lastName":"Castillo","jobTitle":"Sales Representative","officeCity":"New York"}
+						  ],
+						  "number": 0,
+						  "size": 10,
+						  "totalPages": 1
+						}
+						""", MediaType.APPLICATION_JSON));
+
+		mockMvc.perform(get("/employees").param("page", "1"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("<span>Previous</span>")))
+				.andExpect(content().string(not(containsString("<span>Next</span>"))));
+
+		mockMvc.perform(get("/employees").param("search", "Sales"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("search-clear-btn")))
+				.andExpect(content().string(containsString("Pamela")));
+
+		mockServer.verify();
+	}
+
+	@Test
+	void addAndUpdateModalsFetchOfficesManagersAndEmployeeFromBackend() throws Exception {
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/get-all?page=0&size=10"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{"content":[],"number":0,"size":10,"totalPages":1}
+						""", MediaType.APPLICATION_JSON));
+		mockServer.expect(requestTo("http://localhost:5000/api/offices"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						[{"officeCode":"1","city":"New York"}]
+						""", MediaType.APPLICATION_JSON));
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/managers"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						[{"employeeNumber":1056,"firstName":"Pamela","lastName":"Castillo"}]
+						""", MediaType.APPLICATION_JSON));
+
+		mockMvc.perform(get("/employees").param("modal", "add"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Add Employee")))
+				.andExpect(content().string(containsString("New York")))
+				.andExpect(content().string(containsString("Pamela Castillo")))
+				.andExpect(content().string(containsString(">Save<")));
+
+		mockServer.reset();
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/get-all?page=0&size=10"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{"content":[],"number":0,"size":10,"totalPages":1}
+						""", MediaType.APPLICATION_JSON));
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/1002"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{"employeeNumber":1002,"firstName":"Gerard","lastName":"Bond","jobTitle":"Sales Manager","officeCode":"1"}
+						""", MediaType.APPLICATION_JSON));
+		mockServer.expect(requestTo("http://localhost:5000/api/offices"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						[{"officeCode":"1","city":"New York"}]
+						""", MediaType.APPLICATION_JSON));
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/managers"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						[{"employeeNumber":1056,"firstName":"Pamela","lastName":"Castillo"}]
+						""", MediaType.APPLICATION_JSON));
+
+		mockMvc.perform(get("/employees").param("modal", "edit").param("editId", "1002"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Update Employee")))
+				.andExpect(content().string(containsString("Gerard")))
+				.andExpect(content().string(containsString(">Update<")));
+
+		mockServer.verify();
+	}
+
+	@Test
+	void saveUpdateAndViewDetailsCallExactBackendApis() throws Exception {
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/add"))
+				.andExpect(method(HttpMethod.POST))
+				.andRespond(withSuccess());
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/1002"))
+				.andExpect(method(HttpMethod.PUT))
+				.andRespond(withSuccess());
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/1002"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{"employeeNumber":1002,"firstName":"Gerard","lastName":"Bond","jobTitle":"Sales Manager","email":"gerard.bond@company.com","extension":"x5404","officeCity":"New York","managerName":"Pamela Castillo"}
+						""", MediaType.APPLICATION_JSON));
+
+		mockMvc.perform(post("/employees/save")
+						.param("firstName", "Aarav")
+						.param("lastName", "Mehta")
+						.param("jobTitle", "Sales Manager")
+						.param("email", "aarav.mehta@company.com")
+						.param("extension", "x9001")
+						.param("officeCode", "1"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(flash().attribute("toastType", "success"))
+				.andExpect(redirectedUrl("/employees?search=&page=0&size=10"));
+
+		mockMvc.perform(post("/employees/save")
+						.param("employeeNumber", "1002")
+						.param("firstName", "Gerard")
+						.param("lastName", "Bond")
+						.param("jobTitle", "VP Sales")
+						.param("email", "gerard.bond@company.com")
+						.param("extension", "x5404")
+						.param("officeCode", "1"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(flash().attribute("toastType", "info"))
+				.andExpect(redirectedUrl("/employees?search=&page=0&size=10"));
+
+		mockMvc.perform(get("/employees/view/1002"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(not(containsString("<script"))))
+				.andExpect(content().string(containsString("Employee Details")))
+				.andExpect(content().string(containsString("Gerard Bond")));
+
+		mockServer.verify();
+	}
+}

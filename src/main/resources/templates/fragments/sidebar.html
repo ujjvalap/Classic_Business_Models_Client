@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Fixed ClassicModels Left Sidebar -->
+<aside th:fragment="sidebar(activePage)" class="sidebar" aria-label="Module Navigation">
+    <div class="logo">
+        <i class="fa-solid fa-car" aria-hidden="true"></i>
+        <span>ClassicModels</span>
+    </div>
+
+    <nav>
+        <a href="../index.html"
+           th:href="@{/}"
+           class="nav-home"
+           th:classappend="${activePage == 'home'} ? ' active' : ''">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+
+        <a href="#"
+           th:href="@{/products}"
+           th:classappend="${activePage == 'products'} ? ' active' : ''">
+            <i class="fa-solid fa-box"></i>
+            <span>Products</span>
+        </a>
+
+        <a href="#"
+           th:href="@{/orders}"
+           th:classappend="${activePage == 'orders'} ? ' active' : ''">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>Orders</span>
+        </a>
+
+        <a href="#"
+           th:href="@{/customers}"
+           th:classappend="${activePage == 'customers'} ? ' active' : ''">
+            <i class="fa-solid fa-users"></i>
+            <span>Customers</span>
+        </a>
+
+        <a href="#"
+           th:href="@{/employees}"
+           th:classappend="${activePage == 'employees'} ? ' active' : ''">
+            <i class="fa-solid fa-user-tie"></i>
+            <span>Employees</span>
+        </a>
+
+        <a href="#"
+           th:href="@{/offices}"
+           th:classappend="${activePage == 'offices'} ? ' active' : ''">
+            <i class="fa-solid fa-building"></i>
+            <span>Offices</span>
+        </a>
+
+        <a href="#"
+           th:href="@{/payments}"
+           th:classappend="${activePage == 'payments'} ? ' active' : ''">
+            <i class="fa-solid fa-credit-card"></i>
+            <span>Payments</span>
+        </a>
+    </nav>
+</aside>
+
+</body>
+</html>
