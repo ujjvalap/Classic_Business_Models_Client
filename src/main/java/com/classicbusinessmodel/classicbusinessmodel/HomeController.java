@@ -47,7 +47,7 @@ public class HomeController {
                 "Product Management",
                 "Manage products, prices and product details.",
                 "fa-solid fa-box",
-                "priya.png",
+                "Yash.png",
                 "/products",
 //        if You Add the Route So You can change the Flase to True
                 false

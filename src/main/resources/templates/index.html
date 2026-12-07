@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
@@ -5,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Classic Business Model</title>
+    <title>Classic Business Models</title>
 
     <!-- Google Font -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
@@ -26,7 +27,7 @@
 
     <a th:href="@{/}" class="brand">
         <i class="fa-regular fa-building"></i>
-        <span>Classic Business Model</span>
+        <span>Classic Business Models</span>
     </a>
 
 </header>
@@ -37,7 +38,7 @@
 
     <h2>Welcome to</h2>
 
-    <h1>Classic Models</h1>
+    <h1>Classic Business Models</h1>
 
     <p>Select your team member to explore their module.</p>
 
@@ -50,6 +51,7 @@
 <section class="team">
 
     <div class="team-heading">
+
         <span></span>
 
         <h3>
@@ -58,6 +60,7 @@
         </h3>
 
         <span></span>
+
     </div>
 
 
@@ -68,11 +71,12 @@
              th:each="m : ${members}"
              th:classappend="${m.featured} ? ' featured' : ''">
 
-            <!-- Member Image (Clickable) -->
+            <!-- Member Image -->
             <a th:href="${m.link}" class="member-image">
 
                 <img th:src="@{/images/{photo}(photo=${m.photo})}"
-                     th:alt="${m.name}">
+                     alt=""
+                     onerror="this.style.display='none'">
 
             </a>
 
