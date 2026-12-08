@@ -1,0 +1,705 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>ClassicModels - Product List</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Existing CSS -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/category.css}">
+
+    <!-- Product CSS -->
+    <link rel="stylesheet" th:href="@{/css/products.css}">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <a th:href="@{/}" class="sidebar-brand">
+            <i class="fa-solid fa-car-side"></i>
+            <span>ClassicModels</span>
+        </a>
+
+        <nav class="sidebar-menu">
+
+            <a th:href="@{/}" class="menu-item">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </a>
+
+            <a th:href="@{/products}" class="menu-item active">
+                <i class="fa-solid fa-box"></i>
+                <span>Products</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-clipboard-list"></i>
+                <span>Orders</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-users"></i>
+                <span>Customers</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-user-tie"></i>
+                <span>Employees</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-building"></i>
+                <span>Offices</span>
+            </a>
+
+            <a href="#" class="menu-item">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Payments</span>
+            </a>
+
+        </nav>
+
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="dashboard-header">
+
+            <h3>
+                ClassicModels -
+                <span th:text="${productLine}">Classic Cars</span>
+            </h3>
+
+
+        </header>
+
+
+        <!-- Product Section -->
+        <section class="product-section">
+
+            <!-- Search and Add Button -->
+            <div class="product-toolbar">
+
+                <div class="product-search">
+
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    <input type="text"
+                           id="productSearch"
+                           placeholder="Search products...">
+
+                </div>
+
+                <button class="add-product-btn" type="button">
+                    <i class="fa-solid fa-plus"></i>
+                    Add Vehicle
+                </button>
+
+
+            </div>
+
+
+            <!-- Category Heading -->
+            <div class="product-heading">
+
+                <i class="fa-solid fa-car-side"></i>
+
+                <div>
+                    <h2 th:text="${productLine}">Classic Cars</h2>
+
+                    <p>
+                        View all
+                        <span th:text="${productLine}">Classic Cars</span>
+                        products
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- Product Table -->
+            <div class="table-container">
+
+                <table class="product-table">
+
+                    <thead>
+                        <tr>
+                            <th>Product Code</th>
+                            <th>Product Name</th>
+                            <th>Product Line</th>
+                            <th>Buy Price</th>
+                            <th>MSRP</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="productTableBody">
+
+                        <tr>
+                            <td colspan="6" class="loading-message">
+                                Loading products...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- Dynamic Pagination -->
+            <div class="pagination" id="pagination"></div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- Add Vehicle Fragment -->
+<div th:replace="~{fragments/add-vehicle :: addVehicleModal}"></div>
+
+<!-- Update Vehicle Fragment -->
+<div th:replace="~{fragments/update-vehicle :: updateVehicleModal}"></div>
+
+<!-- View Vehicle Fragment -->
+<div th:replace="~{fragments/view-vehicle :: viewVehicleModal}"></div>
+
+
+<!-- Backend API Integration -->
+<script th:inline="javascript">
+
+    // Selected category from Thymeleaf
+    const productLine = /*[[${productLine}]]*/ 'Classic Cars';
+
+    // Backend API URL
+    const apiUrl =
+        "http://localhost:8080/api/v1/products/by-line/"
+        + encodeURIComponent(productLine);
+
+    const tableBody = document.getElementById("productTableBody");
+    const searchInput = document.getElementById("productSearch");
+    const pagination = document.getElementById("pagination");
+
+ // Pagination and search state
+let currentPage = 0;
+const pageSize = 5;
+let totalPages = 0;
+let searchTerm = "";
+
+// Add Vehicle Modal Elements
+const addVehicleModal = document.getElementById("addVehicleModal");
+const addVehicleForm = document.getElementById("addVehicleForm");
+const addVehicleButton = document.querySelector(".add-product-btn");
+
+const closeModalBtn = document.getElementById("closeModalBtn");
+const cancelModalBtn = document.getElementById("cancelModalBtn");
+
+const formMessage = document.getElementById("formMessage");
+const saveVehicleBtn = document.getElementById("saveVehicleBtn");
+
+
+
+// Fetch selected product details
+async function getProductDetails(productCode) {
+
+    const response = await fetch(
+        "http://localhost:8080/api/v1/products/" +
+        encodeURIComponent(productCode)
+    );
+
+    if (!response.ok) {
+        throw new Error("Unable to fetch product details");
+    }
+
+    return await response.json();
+}
+
+
+// Open Update Vehicle Modal
+async function openUpdateModal(productCode) {
+
+    try {
+        const product = await getProductDetails(productCode);
+
+        document.getElementById("updateProductCode").value =
+            product.productCode;
+
+        document.getElementById("updateProductName").value =
+            product.productName;
+
+        document.getElementById("updateProductLine").value =
+            product.productLine;
+
+        document.getElementById("updateProductScale").value =
+            product.productScale;
+
+        document.getElementById("updateProductVendor").value =
+            product.productVendor;
+
+        document.getElementById("updateQuantityInStock").value =
+            product.quantityInStock;
+
+        document.getElementById("updateBuyPrice").value =
+            product.buyPrice;
+
+        document.getElementById("updateMsrp").value =
+            product.msrp;
+
+        document.getElementById("updateProductDescription").value =
+            product.productDescription;
+
+        document.getElementById("updateFormMessage").textContent = "";
+
+        document.getElementById("updateVehicleModal")
+            .classList.add("show");
+
+    } catch (error) {
+        alert(error.message);
+        console.error(error);
+    }
+}
+
+
+// Open View Vehicle Modal
+async function openViewModal(productCode) {
+
+    try {
+        const product = await getProductDetails(productCode);
+
+        document.getElementById("viewProductCode").textContent =
+            product.productCode;
+
+        document.getElementById("viewProductName").textContent =
+            product.productName;
+
+        document.getElementById("viewProductLine").textContent =
+            product.productLine;
+
+        document.getElementById("viewProductScale").textContent =
+            product.productScale;
+
+        document.getElementById("viewProductVendor").textContent =
+            product.productVendor;
+
+        document.getElementById("viewQuantityInStock").textContent =
+            product.quantityInStock;
+
+        document.getElementById("viewBuyPrice").textContent =
+            product.buyPrice;
+
+        document.getElementById("viewMsrp").textContent =
+            product.msrp;
+
+        document.getElementById("viewProductDescription").textContent =
+            product.productDescription;
+
+        document.getElementById("viewVehicleModal")
+            .classList.add("show");
+
+    } catch (error) {
+        alert(error.message);
+        console.error(error);
+    }
+}
+// Close Update Modal
+function closeUpdateModal() {
+    document.getElementById("updateVehicleModal")
+        .classList.remove("show");
+}
+
+document.getElementById("closeUpdateModalBtn")
+    .addEventListener("click", closeUpdateModal);
+
+document.getElementById("cancelUpdateModalBtn")
+    .addEventListener("click", closeUpdateModal);
+
+
+// Close View Modal
+function closeViewModal() {
+    document.getElementById("viewVehicleModal")
+        .classList.remove("show");
+}
+
+document.getElementById("closeViewModalBtn")
+    .addEventListener("click", closeViewModal);
+
+document.getElementById("closeViewDetailsBtn")
+    .addEventListener("click", closeViewModal);
+
+
+    // Update Vehicle API - PUT
+const updateVehicleForm = document.getElementById("updateVehicleForm");
+const updateVehicleBtn = document.getElementById("updateVehicleBtn");
+
+updateVehicleForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const productCode =
+        document.getElementById("updateProductCode").value;
+
+  const updatedProduct = {
+    productCode: productCode,
+    productName: document.getElementById("updateProductName").value.trim(),
+    productLine: document.getElementById("updateProductLine").value,
+    productScale: document.getElementById("updateProductScale").value.trim(),
+    productVendor: document.getElementById("updateProductVendor").value.trim(),
+    quantityInStock: Number(document.getElementById("updateQuantityInStock").value),
+    buyPrice: Number(document.getElementById("updateBuyPrice").value),
+    msrp: Number(document.getElementById("updateMsrp").value),
+    productDescription: document.getElementById("updateProductDescription").value.trim()
+};
+
+    try {
+
+        updateVehicleBtn.disabled = true;
+        updateVehicleBtn.textContent = "Updating...";
+
+        const response = await fetch(
+            "http://localhost:8080/api/v1/products/" +
+            encodeURIComponent(productCode),
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(updatedProduct)
+            }
+        );
+
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(error || "Unable to update product");
+        }
+
+        document.getElementById("updateFormMessage").textContent =
+            "Product updated successfully!";
+
+        document.getElementById("updateFormMessage").style.color = "green";
+
+        setTimeout(function() {
+            closeUpdateModal();
+            loadProducts();
+        }, 1000);
+
+    } catch (error) {
+
+        document.getElementById("updateFormMessage").textContent =
+            error.message;
+
+        document.getElementById("updateFormMessage").style.color = "red";
+
+        console.error("Update API Error:", error);
+
+    } finally {
+
+        updateVehicleBtn.disabled = false;
+        updateVehicleBtn.textContent = "Update Vehicle";
+    }
+});
+
+
+// Add Vehicle API - POST
+addVehicleForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const productData = {
+        productCode: document.getElementById("productCode").value.trim(),
+        productName: document.getElementById("productName").value.trim(),
+        productLine: document.getElementById("productLineInput").value,
+        productScale: document.getElementById("productScale").value.trim(),
+        productVendor: document.getElementById("productVendor").value.trim(),
+        quantityInStock: Number(document.getElementById("quantityInStock").value),
+        buyPrice: Number(document.getElementById("buyPrice").value),
+        msrp: Number(document.getElementById("msrp").value),
+        productDescription: document.getElementById("productDescription").value.trim()
+    };
+
+    try {
+        saveVehicleBtn.disabled = true;
+        saveVehicleBtn.textContent = "Saving...";
+
+        const response = await fetch(
+            "http://localhost:8080/api/v1/products",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(productData)
+            }
+        );
+
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(error || "Unable to add vehicle");
+        }
+
+        formMessage.textContent = "Vehicle added successfully!";
+        formMessage.style.color = "green";
+
+        setTimeout(function() {
+            closeAddVehicleModal();
+            loadProducts();
+        }, 1000);
+
+    } catch (error) {
+        formMessage.textContent = error.message;
+        formMessage.style.color = "red";
+
+        console.error("Add Vehicle API Error:", error);
+
+    } finally {
+        saveVehicleBtn.disabled = false;
+        saveVehicleBtn.textContent = "Save Vehicle";
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Load products from backend with search and pagination
+    async function loadProducts(page = currentPage) {
+        try {
+            currentPage = page;
+            tableBody.innerHTML = "";
+
+            const loadingRow = document.createElement("tr");
+            const loadingCell = document.createElement("td");
+            loadingCell.colSpan = 6;
+            loadingCell.className = "loading-message";
+            loadingCell.textContent = "Loading products...";
+            loadingRow.appendChild(loadingCell);
+            tableBody.appendChild(loadingRow);
+
+            const params = new URLSearchParams({
+                page: currentPage,
+                size: pageSize
+            });
+            if (searchTerm) {
+                params.append("search", searchTerm);
+            }
+
+            const response = await fetch(apiUrl + "?" + params.toString());
+            if (!response.ok) {
+                throw new Error("Unable to fetch products");
+            }
+
+            const result = await response.json();
+            tableBody.innerHTML = "";
+             totalPages = Math.min(result.totalPages || 0, 5);
+
+            if (!result.content || result.content.length === 0) {
+                showMessage("No products found.");
+                renderPagination();
+                return;
+            }
+
+            result.content.forEach(function(product) {
+                const row = document.createElement("tr");
+                addCell(row, product.productCode);
+                addCell(row, product.productName);
+                addCell(row, product.productLine);
+                addCell(row, formatPrice(product.buyPrice));
+                addCell(row, formatPrice(product.msrp));
+
+                const actionCell = document.createElement("td");
+                const updateButton = document.createElement("button");
+                updateButton.type = "button";
+                updateButton.className = "table-btn update-btn";
+                updateButton.textContent = "Update";
+                updateButton.addEventListener("click", function() {
+                    openUpdateModal(product.productCode);
+                });
+
+                const viewButton = document.createElement("button");
+                viewButton.type = "button";
+                viewButton.className = "table-btn view-btn";
+                viewButton.textContent = "View";
+                viewButton.addEventListener("click", function() {
+                    openViewModal(product.productCode);
+                });
+
+                actionCell.appendChild(updateButton);
+                actionCell.appendChild(viewButton);
+                row.appendChild(actionCell);
+                tableBody.appendChild(row);
+            });
+
+            renderPagination();
+        } catch (error) {
+            console.error("Product API Error:", error);
+            showMessage("Failed to load products. Please check backend connection.");
+            pagination.innerHTML = "";
+        }
+    }
+
+
+    // Build pagination controls from backend response
+    function renderPagination() {
+        pagination.innerHTML = "";
+        if (totalPages <= 1) return;
+
+        const previousButton = document.createElement("button");
+        previousButton.type = "button";
+        previousButton.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+        previousButton.disabled = currentPage === 0;
+        previousButton.addEventListener("click", function() {
+            if (currentPage > 0) loadProducts(currentPage - 1);
+        });
+        pagination.appendChild(previousButton);
+
+        for (let page = 0; page < totalPages; page++) {
+            const pageButton = document.createElement("button");
+            pageButton.type = "button";
+            pageButton.textContent = page + 1;
+            if (page === currentPage) pageButton.classList.add("page-active");
+            pageButton.addEventListener("click", function() {
+                loadProducts(page);
+            });
+            pagination.appendChild(pageButton);
+        }
+
+        const nextButton = document.createElement("button");
+        nextButton.type = "button";
+        nextButton.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+        nextButton.disabled = currentPage >= totalPages - 1;
+        nextButton.addEventListener("click", function() {
+            if (currentPage < totalPages - 1) loadProducts(currentPage + 1);
+        });
+        pagination.appendChild(nextButton);
+    }
+
+
+    // Search within the selected product category
+    searchInput.addEventListener("input", function() {
+        searchTerm = this.value.trim();
+        loadProducts(0);
+    });
+
+
+    // Add table cell safely
+    function addCell(row, value) {
+
+        const cell = document.createElement("td");
+
+        cell.textContent = value ?? "-";
+
+        row.appendChild(cell);
+    }
+
+
+    // Format product price
+    function formatPrice(price) {
+
+        if (price === null || price === undefined) {
+            return "-";
+        }
+
+        return Number(price).toFixed(2);
+    }
+
+
+    // Display messages in table
+    function showMessage(message) {
+
+        tableBody.innerHTML = "";
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 6;
+        cell.className = "loading-message";
+        cell.textContent = message;
+
+        row.appendChild(cell);
+
+        tableBody.appendChild(row);
+    }
+
+
+
+
+// Open Add Vehicle Modal
+addVehicleButton.addEventListener("click", function() {
+
+    addVehicleForm.reset();
+
+    document.getElementById("productLineInput").value = productLine;
+
+    formMessage.textContent = "";
+    formMessage.style.color = "";
+
+    addVehicleModal.classList.add("show");
+});
+
+
+// Close Add Vehicle Modal
+function closeAddVehicleModal() {
+
+    addVehicleModal.classList.remove("show");
+
+    formMessage.textContent = "";
+    formMessage.style.color = "";
+}
+
+
+// Close button
+closeModalBtn.addEventListener("click", closeAddVehicleModal);
+
+
+// Cancel button
+cancelModalBtn.addEventListener("click", closeAddVehicleModal);
+
+
+// Close when clicking outside the popup
+addVehicleModal.addEventListener("click", function(event) {
+
+    if (event.target === addVehicleModal) {
+        closeAddVehicleModal();
+    }
+
+});
+
+    // Load products when page opens
+    loadProducts(0);
+
+</script>
+
+</body>
+</html>
