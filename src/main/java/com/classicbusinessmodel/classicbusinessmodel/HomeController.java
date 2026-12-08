@@ -59,10 +59,10 @@ public class HomeController {
                 "Employee Management",
                 "Manage employees, job roles and details.",
                 "fa-solid fa-user-tie",
-                "arjun.png",
+                "Ujjval.png",
                 "/employees",
 //        if You Add the Route So You can change the Flase to True
-                false
+                true
         );
 
         Member member5 = new Member(
