@@ -188,9 +188,11 @@
 <div th:replace="~{fragments/view-vehicle :: viewVehicleModal}"></div>
 
 
-<!-- Backend API Integration -->
-<script th:inline="javascript">
+<!-- Backend API Configuration -->
+<script th:src="@{/js/api.js}"></script>
 
+<!-- Backend API Integration -->
+<script th:inline="javascript"> 
     // Selected category from Thymeleaf
     const productLine = /*[[${productLine}]]*/ 'Classic Cars';
 
