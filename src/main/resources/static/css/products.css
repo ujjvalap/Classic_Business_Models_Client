@@ -1,0 +1,443 @@
+
+/* ============ PRODUCT LIST DASHBOARD ============ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #f4f8ff;
+    color: #111827;
+    overflow-x: hidden;
+}
+
+
+/* ============ PRODUCT SECTION ============ */
+
+.product-section {
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+}
+
+
+/* ============ PRODUCT TOOLBAR ============ */
+
+.product-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.product-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: white;
+    border: 1px solid #cbdcf5;
+    border-radius: 25px;
+    padding: 10px 14px;
+    flex: 1;
+    min-width: 150px;
+}
+
+.product-search i {
+    color: #0b4fd6;
+    font-size: 14px;
+}
+
+.product-search input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 12px;
+    background: transparent;
+}
+
+.add-product-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 15px;
+    background: #0b4fd6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.add-product-btn:hover {
+    background: #083da8;
+}
+
+.toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.toolbar-actions > i {
+    color: #0a2f7d;
+    font-size: 18px;
+}
+
+
+/* ============ PRODUCT HEADING ============ */
+
+.product-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.product-heading > i {
+    font-size: 36px;
+    color: #0b4fd6;
+}
+
+.product-heading h2 {
+    color: #0a2f7d;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.product-heading p {
+    color: #374151;
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+
+/* ============ PRODUCT TABLE ============ */
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+    background: white;
+    border: 1px solid #cbdcf5;
+    border-radius: 10px;
+}
+
+.product-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.product-table th {
+    background: #eaf2ff;
+    color: #0a2f7d;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 13px 9px;
+    white-space: nowrap;
+}
+
+.product-table td {
+    color: #26344d;
+    font-size: 11px;
+    padding: 12px 9px;
+    border-top: 1px solid #e5edf8;
+    white-space: nowrap;
+}
+
+.product-table tbody tr:hover {
+    background: #f5f8ff;
+}
+
+
+/* ============ TABLE ACTION BUTTONS ============ */
+
+.table-btn {
+    border: none;
+    border-radius: 5px;
+    padding: 6px 9px;
+    color: white;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 3px;
+}
+
+.update-btn {
+    background: #1765dc;
+}
+
+.update-btn:hover {
+    background: #0a43a8;
+}
+
+.view-btn {
+    background: #0b2f75;
+}
+
+.view-btn:hover {
+    background: #061e4d;
+}
+
+
+/* ============ PAGINATION ============ */
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 18px;
+}
+
+.pagination button {
+    min-width: 31px;
+    height: 31px;
+    padding: 0 8px;
+    border: 1px solid #cbdcf5;
+    border-radius: 6px;
+    background: white;
+    color: #0a2f7d;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+    background: #eaf2ff;
+}
+
+.pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination button.page-active {
+    background: #0b4fd6;
+    color: white;
+    border-color: #0b4fd6;
+}
+
+
+/* ============ ADD VEHICLE MODAL ============ */
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.modal-overlay.show {
+    display: flex;
+}
+
+.modal-container {
+    background: #fff;
+    width: 100%;
+    max-width: 750px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 12px;
+    padding: 25px;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.modal-header h2 {
+    font-size: 22px;
+    margin: 0;
+    color: #0a2f7d;
+}
+
+.modal-close {
+    border: none;
+    background: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #374151;
+}
+
+.modal-close:hover {
+    color: #0b4fd6;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #26344d;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: #3978d6;
+}
+
+.form-group input[readonly] {
+    background: #f1f1f1;
+    cursor: not-allowed;
+}
+
+.form-group textarea {
+    resize: vertical;
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.cancel-btn,
+.save-btn {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.cancel-btn {
+    background: #e5e5e5;
+    color: #26344d;
+}
+
+.cancel-btn:hover {
+    background: #d5d5d5;
+}
+
+.save-btn {
+    background: #2874d0;
+    color: white;
+}
+
+.save-btn:hover {
+    background: #1759ad;
+}
+
+.save-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#formMessage {
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+
+/* ============ RESPONSIVE DESIGN ============ */
+
+@media (max-width: 900px) {
+
+    .product-section {
+        max-width: 100%;
+    }
+
+    .product-toolbar {
+        gap: 8px;
+    }
+
+    .product-table th,
+    .product-table td {
+        padding: 10px 7px;
+        font-size: 10px;
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .product-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .product-search {
+        flex-basis: 100%;
+    }
+
+    .toolbar-actions {
+        margin-left: auto;
+    }
+
+    .product-heading h2 {
+        font-size: 17px;
+    }
+
+    .product-heading > i {
+        font-size: 30px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .product-table {
+        min-width: 650px;
+    }
+
+    .pagination {
+        justify-content: center;
+    }
+
+    .modal-container {
+        padding: 18px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .full-width {
+        grid-column: auto;
+    }
+
+}
