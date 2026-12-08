@@ -1,0 +1,1398 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Order Management | Classic Models</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" th:href="@{/css/Orders.css}">
+
+</head>
+
+<body>
+
+<!-- Sidebar -->
+
+<aside class="sidebar">
+
+    <div class="brand">
+        <i class="fa-solid fa-car"></i>
+        <span>ClassicModels</span>
+    </div>
+
+    <nav class="navigation">
+
+        <a th:href="@{/}">
+            <i class="fa-solid fa-house"></i>
+            Home
+        </a>
+
+        <a th:href="@{/orders}" class="active">
+            <i class="fa-solid fa-cart-shopping"></i>
+            Orders
+        </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+        <i class="fa-solid fa-users"></i>
+        Team Group (5 Members)
+    </div>
+
+</aside>
+
+<!-- Main Content -->
+
+<main class="main-content">
+
+    <header class="topbar">
+
+        <h2>Classic Business Model</h2>
+
+        <div class="profile">
+            <i class="fa-solid fa-circle-user"></i>
+            Prachi
+        </div>
+
+    </header>
+
+    <section class="order-section">
+
+        <div class="page-heading">
+
+            <div>
+
+                <h1>
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    Order Management
+                </h1>
+
+                <p>Manage customer orders and order details.</p>
+
+            </div>
+
+            <button type="button"
+                    class="btn-add"
+                    onclick="openAddModal()">
+
+                <i class="fa-solid fa-plus"></i>
+                Add Order
+
+            </button>
+
+        </div>
+
+        <!-- Success Message -->
+
+        <div id="successMessage"
+             class="alert-success"
+             hidden>
+        </div>
+
+        <!-- Search and Filter -->
+
+        <form class="toolbar"
+              th:action="@{/orders}"
+              method="get">
+
+            <input type="hidden" name="page" value="0">
+
+            <div class="search-box">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input type="number"
+                       name="orderNumber"
+                       th:value="${searchOrderNumber}"
+                       placeholder="Search by Order ID"
+                       min="1"
+                       max="2147483647">
+
+            </div>
+
+            <select name="status" id="statusFilter">
+
+                <option value="">All Status</option>
+
+                <option value="Shipped"
+                        th:selected="${selectedStatus == 'Shipped'}">
+                    Shipped
+                </option>
+
+                <option value="In Process"
+                        th:selected="${selectedStatus == 'In Process'}">
+                    In Process
+                </option>
+
+                <option value="Cancelled"
+                        th:selected="${selectedStatus == 'Cancelled'}">
+                    Cancelled
+                </option>
+
+                <option value="Resolved"
+                        th:selected="${selectedStatus == 'Resolved'}">
+                    Resolved
+                </option>
+
+                <option value="On Hold"
+                        th:selected="${selectedStatus == 'On Hold'}">
+                    On Hold
+                </option>
+
+                <option value="Disputed"
+                        th:selected="${selectedStatus == 'Disputed'}">
+                    Disputed
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn-search">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search
+
+            </button>
+
+            <a th:href="@{/orders}" class="btn-reset">
+
+                <i class="fa-solid fa-rotate-right"></i>
+                Reset
+
+            </a>
+
+        </form>
+
+        <!-- Order Table -->
+
+        <div class="table-container">
+
+            <table class="order-table">
+
+                <thead>
+
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer Number</th>
+                    <th>Order Date</th>
+                    <th>Status</th>
+                    <th>Total Amount</th>
+                    <th>Action</th>
+                </tr>
+
+                </thead>
+
+                <tbody>
+
+                <tr th:each="order : ${orders}">
+
+                    <td th:text="${order.orderNumber}"></td>
+
+                    <td th:text="${order.customerNumber}"></td>
+
+                    <td th:text="${order.orderDate}"></td>
+
+                    <td>
+
+                        <span class="status"
+                              th:classappend="${'status-' + #strings.replace(#strings.toLowerCase(order.status), ' ', '-')}"
+                              th:text="${order.status}">
+                        </span>
+
+                    </td>
+
+                    <td th:text="${order.totalAmount != null
+                        ? #numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT')
+                        : '--'}">
+                    </td>
+
+                    <td class="action-buttons">
+
+                        <button type="button"
+                                class="btn-edit"
+                                th:attr="data-order-number=${order.orderNumber}"
+                                onclick="openEditModal(this.dataset.orderNumber)">
+
+                            <i class="fa-solid fa-pen"></i>
+                            Edit
+
+                        </button>
+
+                        <button type="button"
+                                class="btn-view"
+                                th:attr="data-order-number=${order.orderNumber}"
+                                onclick="openViewModal(this.dataset.orderNumber)">
+
+                            <i class="fa-solid fa-eye"></i>
+                            View
+
+                        </button>
+
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(orders)}">
+
+                    <td colspan="6" class="empty-message">
+
+                        <i class="fa-solid fa-box-open"></i>
+
+                        <p>No orders found.</p>
+
+                        <a th:href="@{/orders}" class="reset-link">
+                            View all orders
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                </tbody>
+
+            </table>
+
+            <!-- Pagination -->
+
+            <div class="pagination">
+
+                <div class="page-info">
+
+                    <span th:text="${'Total Orders: ' + totalElements}">
+                    </span>
+
+                    <span> | </span>
+
+                    <span th:text="${'Page ' + (totalPages == 0 ? 0 : currentPage + 1) + ' of ' + totalPages}">
+                    </span>
+
+                </div>
+
+                <div class="page-buttons">
+
+                    <a th:if="${currentPage > 0}"
+                       th:href="@{/orders(page=${currentPage - 1},status=${selectedStatus},orderNumber=${searchOrderNumber})}"
+                       class="page-link">
+
+                        <i class="fa-solid fa-chevron-left"></i>
+                        Previous
+
+                    </a>
+
+                    <span th:unless="${currentPage > 0}"
+                          class="page-link disabled">
+
+                        Previous
+
+                    </span>
+
+                    <a th:if="${currentPage + 1 < totalPages}"
+                       th:href="@{/orders(page=${currentPage + 1},status=${selectedStatus},orderNumber=${searchOrderNumber})}"
+                       class="page-link">
+
+                        Next
+                        <i class="fa-solid fa-chevron-right"></i>
+
+                    </a>
+
+                    <span th:unless="${currentPage + 1 < totalPages}"
+                          class="page-link disabled">
+
+                        Next
+
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- ===================================== -->
+<!-- ADD AND EDIT ORDER POPUP              -->
+<!-- ===================================== -->
+
+<dialog id="orderModal"
+        class="order-modal"
+        aria-labelledby="modalTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+
+            <h2 id="modalTitle">Add Order</h2>
+
+            <button type="button"
+                    class="modal-close"
+                    aria-label="Close popup"
+                    onclick="closeOrderModal()">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="modal-body">
+
+            <div id="modalError"
+                 class="alert-error"
+                 role="alert"
+                 hidden>
+            </div>
+
+            <form id="orderForm">
+
+                <h3 class="form-title">Order Information</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+
+                        <label for="orderNumber">Order ID *</label>
+
+                        <input type="number"
+                               id="orderNumber"
+                               min="1"
+                               max="2147483647"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="customerNumber">
+                            Customer Number *
+                        </label>
+
+                        <input type="number"
+                               id="customerNumber"
+                               min="1"
+                               max="2147483647"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="orderDate">Order Date *</label>
+
+                        <input type="date"
+                               id="orderDate"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="requiredDate">
+                            Required Date *
+                        </label>
+
+                        <input type="date"
+                               id="requiredDate"
+                               required>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="shippedDate">Shipped Date</label>
+
+                        <input type="date"
+                               id="shippedDate">
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="orderStatus">Status *</label>
+
+                        <select id="orderStatus" required>
+
+                            <option value="In Process">In Process</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Cancelled">Cancelled</option>
+                            <option value="Resolved">Resolved</option>
+                            <option value="On Hold">On Hold</option>
+                            <option value="Disputed">Disputed</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group full-width">
+
+                        <label for="comments">Comments</label>
+
+                        <textarea id="comments"
+                                  rows="3"
+                                  placeholder="Enter comments">
+                        </textarea>
+
+                    </div>
+
+                </div>
+
+                <!-- Product Information -->
+
+                <div class="product-heading">
+
+                    <h3 class="form-title">Order Products</h3>
+
+                    <button type="button"
+                            class="btn-add"
+                            onclick="addProductRow()">
+
+                        <i class="fa-solid fa-plus"></i>
+                        Add Product
+
+                    </button>
+
+                </div>
+
+                <div class="product-table-container">
+
+                    <table class="product-table">
+
+                        <thead>
+
+                        <tr>
+                            <th>Sr. No.</th>
+                            <th>Product Code</th>
+                            <th>Quantity</th>
+                            <th>Price Each</th>
+                            <th>Total</th>
+                            <th>Action</th>
+                        </tr>
+
+                        </thead>
+
+                        <tbody id="productTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="grand-total">
+
+                    <span>Grand Total:</span>
+
+                    <strong id="grandTotal">0.00</strong>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="btn-cancel"
+                            onclick="closeOrderModal()">
+
+                        Cancel
+
+                    </button>
+
+                    <button type="submit"
+                            class="btn-save"
+                            id="saveButton">
+
+                        Save Order
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ===================================== -->
+<!-- VIEW ORDER DETAILS POPUP              -->
+<!-- ===================================== -->
+
+<dialog id="viewModal"
+        class="order-modal"
+        aria-labelledby="viewTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+
+            <h2 id="viewTitle">Order Details</h2>
+
+            <button type="button"
+                    class="modal-close"
+                    aria-label="Close popup"
+                    onclick="closeViewModal()">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="modal-body">
+
+            <div class="form-grid">
+
+                <div class="detail-item">
+                    <label>Order ID</label>
+                    <p id="viewOrderNumber"></p>
+                </div>
+
+                <div class="detail-item">
+                    <label>Customer Number</label>
+                    <p id="viewCustomerNumber"></p>
+                </div>
+
+                <div class="detail-item">
+                    <label>Order Date</label>
+                    <p id="viewOrderDate"></p>
+                </div>
+
+                <div class="detail-item">
+                    <label>Required Date</label>
+                    <p id="viewRequiredDate"></p>
+                </div>
+
+                <div class="detail-item">
+                    <label>Shipped Date</label>
+                    <p id="viewShippedDate"></p>
+                </div>
+
+                <div class="detail-item">
+                    <label>Status</label>
+                    <p id="viewStatus"></p>
+                </div>
+
+                <div class="detail-item full-width">
+                    <label>Comments</label>
+                    <p id="viewComments"></p>
+                </div>
+
+            </div>
+
+            <h3 class="form-title">Product Details</h3>
+
+            <div class="product-table-container">
+
+                <table class="product-table">
+
+                    <thead>
+
+                    <tr>
+                        <th>Sr. No.</th>
+                        <th>Product Code</th>
+                        <th>Quantity</th>
+                        <th>Price Each</th>
+                        <th>Total</th>
+                    </tr>
+
+                    </thead>
+
+                    <tbody id="viewProductTable"></tbody>
+
+                </table>
+
+            </div>
+
+            <div class="grand-total">
+
+                <span>Grand Total:</span>
+
+                <strong id="viewGrandTotal">0.00</strong>
+
+            </div>
+
+            <div class="form-actions">
+
+                <button type="button"
+                        class="btn-cancel"
+                        onclick="closeViewModal()">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ===================================== -->
+<!-- JAVASCRIPT                            -->
+<!-- ===================================== -->
+
+<script>
+
+    const orderModal = document.getElementById("orderModal");
+
+    const viewModal = document.getElementById("viewModal");
+
+    const orderForm = document.getElementById("orderForm");
+
+    const productTable =
+        document.getElementById("productTableBody");
+
+    const saveButton =
+        document.getElementById("saveButton");
+
+    let currentMode = "add";
+
+    let currentOrderNumber = null;
+
+    let saving = false;
+
+    const field = id => document.getElementById(id);
+
+
+    // Format currency amount
+
+    function formatAmount(cents) {
+
+        return (cents / 100n).toLocaleString("en-US")
+            + "."
+            + (cents % 100n).toString().padStart(2, "0");
+    }
+
+
+    // Convert price into cents
+
+    function priceToCents(value) {
+
+        const number = Number(value);
+
+        if (!Number.isFinite(number) ||
+            number <= 0 ||
+            number > 99999999.99) {
+
+            return 0n;
+        }
+
+        return BigInt(Math.round(number * 100));
+    }
+
+
+    // Open Add Order Popup
+
+    function openAddModal() {
+
+        currentMode = "add";
+
+        currentOrderNumber = null;
+
+        orderForm.reset();
+
+        productTable.innerHTML = "";
+
+        field("modalTitle").textContent = "Add Order";
+
+        saveButton.textContent = "Save Order";
+
+        field("orderNumber").readOnly = false;
+
+        const today = new Date();
+
+        const year = today.getFullYear();
+
+        const month = String(today.getMonth() + 1)
+            .padStart(2, "0");
+
+        const day = String(today.getDate())
+            .padStart(2, "0");
+
+        field("orderDate").value =
+            `${year}-${month}-${day}`;
+
+        field("orderStatus").value = "In Process";
+
+        clearError();
+
+        addProductRow();
+
+        updateDateRules();
+
+        orderModal.showModal();
+    }
+
+
+    // Close Add/Edit Popup
+
+    function closeOrderModal() {
+
+        if (!saving) {
+            orderModal.close();
+        }
+    }
+
+
+    // Close View Popup
+
+    function closeViewModal() {
+
+        viewModal.close();
+    }
+
+
+    // Prevent closing while saving
+
+    orderModal.addEventListener("cancel", event => {
+
+        if (saving) {
+            event.preventDefault();
+        }
+    });
+
+
+    // Add Product Row
+
+    function addProductRow(product = null,
+                           existing = false) {
+
+        if (productTable.rows.length >= 256) {
+
+            alert("Maximum 256 product rows allowed.");
+
+            return;
+        }
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+
+            <td class="serial-number"></td>
+
+            <td>
+                <input type="text"
+                       class="product-code"
+                       placeholder="Product code"
+                       maxlength="15"
+                       required>
+            </td>
+
+            <td>
+                <input type="number"
+                       class="quantity"
+                       min="1"
+                       max="2147483647"
+                       step="1"
+                       value="1"
+                       required>
+            </td>
+
+            <td>
+                <input type="number"
+                       class="price"
+                       min="0.01"
+                       max="99999999.99"
+                       step="0.01"
+                       placeholder="0.00"
+                       required>
+            </td>
+
+            <td class="row-total">0.00</td>
+
+            <td>
+                <button type="button"
+                        class="btn-remove"
+                        aria-label="Remove product"
+                        onclick="removeProductRow(this)">
+
+                    <i class="fa-solid fa-trash"></i>
+
+                </button>
+            </td>
+        `;
+
+        if (product) {
+
+            row.querySelector(".product-code").value =
+                product.productCode
+                ?? product.id?.productCode
+                ?? "";
+
+            row.querySelector(".quantity").value =
+                product.quantityOrdered ?? 1;
+
+            row.querySelector(".price").value =
+                product.priceEach ?? "";
+        }
+
+        if (existing) {
+
+            row.dataset.existing = "true";
+
+            row.querySelector(".product-code").readOnly = true;
+
+            row.querySelector(".btn-remove").disabled = true;
+
+            row.querySelector(".btn-remove").title =
+                "Existing products cannot be removed";
+        }
+
+        productTable.appendChild(row);
+
+        updateSerialNumbers();
+
+        calculateTotal();
+    }
+
+
+    // Remove Product Row
+
+    function removeProductRow(button) {
+
+        const row = button.closest("tr");
+
+        if (row.dataset.existing === "true") {
+            return;
+        }
+
+        if (productTable.rows.length <= 1) {
+
+            alert("At least one product is required.");
+
+            return;
+        }
+
+        row.remove();
+
+        updateSerialNumbers();
+
+        calculateTotal();
+    }
+
+
+    // Update Serial Numbers
+
+    function updateSerialNumbers() {
+
+        [...productTable.rows].forEach((row, index) => {
+
+            row.querySelector(".serial-number")
+                .textContent = index + 1;
+        });
+    }
+
+
+    // Calculate Total
+
+    function calculateTotal() {
+
+        let grandTotal = 0n;
+
+        [...productTable.rows].forEach(row => {
+
+            const quantityValue =
+                Number(row.querySelector(".quantity").value);
+
+            const quantity =
+                Number.isInteger(quantityValue)
+                && quantityValue > 0
+                && quantityValue <= 2147483647
+                    ? BigInt(quantityValue)
+                    : 0n;
+
+            const price = priceToCents(
+                row.querySelector(".price").value
+            );
+
+            const total = quantity * price;
+
+            row.querySelector(".row-total").textContent =
+                formatAmount(total);
+
+            grandTotal += total;
+
+        });
+
+        field("grandTotal").textContent =
+            formatAmount(grandTotal);
+    }
+
+
+    productTable.addEventListener("input", calculateTotal);
+
+
+    // Date Validation
+
+    function updateDateRules() {
+
+        field("requiredDate").min =
+            field("orderDate").value;
+
+        field("shippedDate").min =
+            field("orderDate").value;
+
+        field("shippedDate").required =
+            field("orderStatus").value === "Shipped";
+    }
+
+
+    field("orderDate").addEventListener(
+        "change", updateDateRules
+    );
+
+    field("orderStatus").addEventListener(
+        "change", updateDateRules
+    );
+
+
+    // API Request Helper
+
+    async function apiRequest(url, options = {}) {
+
+        const response = await fetch(url, {
+
+            ...options,
+
+            headers: {
+
+                "Accept": "application/json",
+
+                ...(options.body
+                    ? {"Content-Type": "application/json"}
+                    : {}),
+
+                ...options.headers
+            }
+        });
+
+        if (!response.ok) {
+
+            const error = await response.json()
+                .catch(() => ({}));
+
+            throw new Error(
+                error.message ||
+                error.detail ||
+                `Request failed (${response.status})`
+            );
+        }
+
+        if (response.status === 204) {
+            return null;
+        }
+
+        const contentType =
+            response.headers.get("content-type") || "";
+
+        if (contentType.includes("application/json")) {
+
+            return response.json();
+        }
+
+        throw new Error("Unexpected server response.");
+    }
+
+
+    // Open Edit Popup
+
+    async function openEditModal(orderNumber) {
+
+        try {
+
+            const data = await apiRequest(
+                `/orders/data/${encodeURIComponent(orderNumber)}`
+            );
+
+            const order = data.order;
+
+            currentMode = "edit";
+
+            currentOrderNumber = order.orderNumber;
+
+            orderForm.reset();
+
+            productTable.innerHTML = "";
+
+            clearError();
+
+            field("modalTitle").textContent = "Edit Order";
+
+            saveButton.textContent = "Update Order";
+
+            field("orderNumber").value = order.orderNumber;
+
+            field("orderNumber").readOnly = true;
+
+            field("customerNumber").value =
+                order.customerNumber;
+
+            field("orderDate").value =
+                order.orderDate || "";
+
+            field("requiredDate").value =
+                order.requiredDate || "";
+
+            field("shippedDate").value =
+                order.shippedDate || "";
+
+            field("orderStatus").value =
+                order.status;
+
+            field("comments").value =
+                order.comments || "";
+
+            const items = data.items || [];
+
+            items.forEach(item => {
+
+                addProductRow(item, true);
+
+            });
+
+            if (items.length === 0) {
+                addProductRow();
+            }
+
+            updateDateRules();
+
+            calculateTotal();
+
+            orderModal.showModal();
+
+        } catch (error) {
+
+            alert("Unable to load order: " + error.message);
+        }
+    }
+
+
+    // Open View Details Popup
+
+    async function openViewModal(orderNumber) {
+
+        try {
+
+            const data = await apiRequest(
+                `/orders/data/${encodeURIComponent(orderNumber)}`
+            );
+
+            const order = data.order;
+
+            field("viewOrderNumber").textContent =
+                order.orderNumber;
+
+            field("viewCustomerNumber").textContent =
+                order.customerNumber;
+
+            field("viewOrderDate").textContent =
+                order.orderDate || "--";
+
+            field("viewRequiredDate").textContent =
+                order.requiredDate || "--";
+
+            field("viewShippedDate").textContent =
+                order.shippedDate || "Not Shipped";
+
+            field("viewStatus").textContent =
+                order.status;
+
+            field("viewComments").textContent =
+                order.comments || "No comments";
+
+            const viewTable = field("viewProductTable");
+
+            viewTable.innerHTML = "";
+
+            let grandTotal = 0n;
+
+            (data.items || []).forEach((item, index) => {
+
+                const quantity = Number(item.quantityOrdered);
+
+                const price = priceToCents(item.priceEach);
+
+                const total = BigInt(quantity) * price;
+
+                grandTotal += total;
+
+                const row = document.createElement("tr");
+
+                const values = [
+
+                    index + 1,
+
+                    item.productCode
+                    ?? item.id?.productCode
+                    ?? "--",
+
+                    quantity,
+
+                    formatAmount(price),
+
+                    formatAmount(total)
+                ];
+
+                values.forEach(value => {
+
+                    const cell = document.createElement("td");
+
+                    cell.textContent = value;
+
+                    row.appendChild(cell);
+                });
+
+                viewTable.appendChild(row);
+            });
+
+            if (viewTable.rows.length === 0) {
+
+                const row = viewTable.insertRow();
+
+                const cell = row.insertCell();
+
+                cell.colSpan = 5;
+
+                cell.textContent = "No products found.";
+            }
+
+            field("viewGrandTotal").textContent =
+                formatAmount(grandTotal);
+
+            viewModal.showModal();
+
+        } catch (error) {
+
+            alert("Unable to load details: " + error.message);
+        }
+    }
+
+
+    // Collect Order Information
+
+    function collectOrderData() {
+
+        const items = [];
+
+        const productCodes = new Set();
+
+        [...productTable.rows].forEach(row => {
+
+            const productCode =
+                row.querySelector(".product-code")
+                    .value.trim();
+
+            const quantityOrdered =
+                Number(row.querySelector(".quantity").value);
+
+            const priceEach =
+                Number(row.querySelector(".price").value);
+
+            if (!productCode) {
+
+                throw new Error("Product code is required.");
+            }
+
+            if (productCodes.has(productCode.toUpperCase())) {
+
+                throw new Error(
+                    "Duplicate product code: " + productCode
+                );
+            }
+
+            if (!Number.isInteger(quantityOrdered) ||
+                quantityOrdered <= 0) {
+
+                throw new Error("Enter a valid quantity.");
+            }
+
+            if (!Number.isFinite(priceEach) ||
+                priceEach <= 0) {
+
+                throw new Error("Enter a valid price.");
+            }
+
+            productCodes.add(productCode.toUpperCase());
+
+            items.push({
+
+                productCode,
+
+                quantityOrdered,
+
+                priceEach
+
+            });
+
+        });
+
+        if (items.length === 0) {
+
+            throw new Error("Add at least one product.");
+        }
+
+        return {
+
+            orderNumber: Number(field("orderNumber").value),
+
+            customerNumber: Number(field("customerNumber").value),
+
+            orderDate: field("orderDate").value,
+
+            requiredDate: field("requiredDate").value,
+
+            shippedDate: field("shippedDate").value || null,
+
+            status: field("orderStatus").value,
+
+            comments: field("comments").value.trim() || null,
+
+            items: items
+
+        };
+    }
+
+
+    // Save or Update Order
+
+    orderForm.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        if (saving) {
+            return;
+        }
+
+        clearError();
+
+        try {
+
+            const request = collectOrderData();
+
+            saving = true;
+
+            saveButton.disabled = true;
+
+            saveButton.textContent = "Saving...";
+
+            if (currentMode === "add") {
+
+                await apiRequest("/orders/create", {
+
+                    method: "POST",
+
+                    body: JSON.stringify(request)
+
+                });
+
+            } else {
+
+                await apiRequest(
+                    `/orders/update/${currentOrderNumber}`,
+                    {
+
+                        method: "PUT",
+
+                        body: JSON.stringify(request)
+
+                    }
+                );
+            }
+
+            sessionStorage.setItem(
+
+                "orderSuccessMessage",
+
+                currentMode === "add"
+                    ? "Order created successfully!"
+                    : "Order updated successfully!"
+
+            );
+
+            orderModal.close();
+
+            // Refresh the same Order Management page
+            // and display the saved order.
+
+            window.location.href =
+                "/orders?orderNumber="
+                + encodeURIComponent(request.orderNumber);
+
+        } catch (error) {
+
+            showError(error.message);
+
+        } finally {
+
+            saving = false;
+
+            saveButton.disabled = false;
+
+            saveButton.textContent =
+                currentMode === "add"
+                    ? "Save Order"
+                    : "Update Order";
+        }
+    });
+
+
+    // Display Error Message
+
+    function showError(message) {
+
+        field("modalError").textContent = message;
+
+        field("modalError").hidden = false;
+    }
+
+
+    // Clear Error Message
+
+    function clearError() {
+
+        field("modalError").textContent = "";
+
+        field("modalError").hidden = true;
+    }
+
+
+    // Display Success Message After Refresh
+
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const message = sessionStorage.getItem(
+            "orderSuccessMessage"
+        );
+
+        if (message) {
+
+            field("successMessage").textContent = message;
+
+            field("successMessage").hidden = false;
+
+            sessionStorage.removeItem("orderSuccessMessage");
+        }
+    });
+
+</script>
+
+</body>
+
+</html>
