@@ -28,7 +28,7 @@ public class HomeController {
                 "ananya.png",
                 "/orders",
 //        if You Add the Route So You can change the Flase to True
-                false
+                true
         );
 
         Member member2 = new Member(
@@ -36,10 +36,10 @@ public class HomeController {
                 "Customer Management",
                 "Manage customer information and profiles.",
                 "fa-solid fa-users",
-                "rohan.png",
+                "Prerana.png",
                 "/customers",
 //           if You Add the Route So You can change the Flase to True
-                false
+               true
         );
 
         Member member3 = new Member(
@@ -50,7 +50,7 @@ public class HomeController {
                 "Yash.png",
                 "/products",
 //        if You Add the Route So You can change the Flase to True
-                false
+                true
 
         );
 
@@ -73,7 +73,8 @@ public class HomeController {
                 "neha.png",
                 "/offices",
 //        if You Add the Route So You can change the Flase to True
-                false
+               true
+
 
         );
 

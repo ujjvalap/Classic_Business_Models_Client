@@ -13,24 +13,29 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Optimized Java + Thymeleaf MVC controller connecting UI actions to the external backend APIs.
+ * Pure Java + Thymeleaf MVC controller connecting UI actions to the external backend APIs.
  */
 @Controller
 @CrossOrigin(originPatterns = "*")
 @RequestMapping("/employees")
 public class EmployeePageController {
 
-    private static final int PAGE_SIZE = 5;
+    private static final int DEFAULT_PAGE_SIZE = 5;
+    private static final int MAX_PAGE_SIZE = 50;
 
     private final RestClient restClient;
     private final String backendUrl;
@@ -56,19 +61,21 @@ public class EmployeePageController {
     public String showEmployeeList(
             @RequestParam(name = "search", defaultValue = "") String search,
             @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "5") int size,
             @RequestParam(name = "modal", required = false) String modal,
             @RequestParam(name = "editId", required = false) Integer editId,
             Model model) {
 
-        loadEmployeePage(search, page, model);
+        int safeSize = clampSize(size);
+        loadEmployeePage(search, page, safeSize, model);
         model.addAttribute("search", search);
 
         if ("add".equalsIgnoreCase(modal)) {
-            openModal(model, new HashMap<>(), false);
+            openModal(model, new HashMap<>(), false, null);
         } else if ("edit".equalsIgnoreCase(modal) && editId != null) {
             Map<String, Object> existing = getEmployee(editId);
             if (existing != null) {
-                openModal(model, existing, true);
+                openModal(model, existing, true, editId);
             }
         }
         return "employee/employee-list";
@@ -79,24 +86,25 @@ public class EmployeePageController {
             @RequestParam Map<String, String> params,
             @RequestParam(name = "search", defaultValue = "") String search,
             @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "5") int size,
             RedirectAttributes redirectAttributes) {
 
+        int safeSize = clampSize(size);
         Integer empNo = parseInt(params.get("employeeNumber"));
         boolean isUpdate = empNo != null;
 
         String rawOffice = firstNonBlankParam(params, "officeInput", "officeCode");
         String resolvedOfficeCode = resolveOfficeCode(rawOffice);
+        if (rawOffice != null && resolvedOfficeCode == null) {
+            return redirectWithNotice(redirectAttributes, search, page, safeSize,
+                    "Office '" + rawOffice + "' was not found. Click the Office field to pick a valid office.");
+        }
 
         String rawManager = firstNonBlankParam(params, "managerInput", "managerNumber");
         Integer resolvedManagerNum = resolveManagerNumber(rawManager);
         if (rawManager != null && resolvedManagerNum == null) {
-            redirectAttributes.addFlashAttribute("toastType", "info");
-            redirectAttributes.addFlashAttribute("statusMessage",
-                    "Manager '" + rawManager + "' was not found. Enter a valid manager name or employee number.");
-            redirectAttributes.addAttribute("search", search);
-            redirectAttributes.addAttribute("page", page);
-            redirectAttributes.addAttribute("size", PAGE_SIZE);
-            return "redirect:/employees";
+            return redirectWithNotice(redirectAttributes, search, page, safeSize,
+                    "Manager '" + rawManager + "' was not found. Click Reports To to pick an existing manager.");
         }
 
         Map<String, Object> payload = new HashMap<>();
@@ -120,14 +128,16 @@ public class EmployeePageController {
             redirectAttributes.addFlashAttribute("toastType", isUpdate ? "info" : "success");
             redirectAttributes.addFlashAttribute("statusMessage",
                     "Employee " + (isUpdate ? "updated successfully!" : "added successfully!"));
+        } catch (RestClientResponseException ex) {
+            return redirectWithNotice(redirectAttributes, search, page, safeSize, extractBackendError(ex));
         } catch (Exception ex) {
-            redirectAttributes.addFlashAttribute("toastType", "info");
-            redirectAttributes.addFlashAttribute("statusMessage", "Could not reach backend at " + backendUrl + ".");
+            return redirectWithNotice(redirectAttributes, search, page, safeSize,
+                    "Could not reach backend at " + backendUrl + ".");
         }
 
         redirectAttributes.addAttribute("search", search);
         redirectAttributes.addAttribute("page", isUpdate ? page : 0);
-        redirectAttributes.addAttribute("size", PAGE_SIZE);
+        redirectAttributes.addAttribute("size", safeSize);
         return "redirect:/employees";
     }
 
@@ -143,13 +153,23 @@ public class EmployeePageController {
         return "employee/employee-details";
     }
 
+    private String redirectWithNotice(
+            RedirectAttributes redirectAttributes, String search, int page, int size, String message) {
+        redirectAttributes.addFlashAttribute("toastType", "info");
+        redirectAttributes.addFlashAttribute("statusMessage", message);
+        redirectAttributes.addAttribute("search", search);
+        redirectAttributes.addAttribute("page", page);
+        redirectAttributes.addAttribute("size", size);
+        return "redirect:/employees";
+    }
+
     @SuppressWarnings("unchecked")
-    private void loadEmployeePage(String search, int page, Model model) {
+    private void loadEmployeePage(String search, int page, int size, Model model) {
         int safePage = Math.max(0, page);
         try {
             Map<String, Object> res = restClient.get()
                     .uri(u -> {
-                        var b = u.path("/api/v1/employees/get-all").queryParam("page", safePage).queryParam("size", PAGE_SIZE);
+                        var b = u.path("/api/v1/employees/get-all").queryParam("page", safePage).queryParam("size", size);
                         if (search != null && !search.isBlank()) b.queryParam("keyword", search.trim());
                         return b.build();
                     })
@@ -158,9 +178,9 @@ public class EmployeePageController {
             if (res != null) {
                 List<?> rows = res.get("content") instanceof List<?> list ? list : List.of();
                 Map<String, Object> meta = res.get("page") instanceof Map<?, ?> m ? (Map<String, Object>) m : res;
-                model.addAttribute("employeeList", rows.size() > PAGE_SIZE ? rows.subList(0, PAGE_SIZE) : rows);
+                model.addAttribute("employeeList", rows.size() > size ? rows.subList(0, size) : rows);
                 model.addAttribute("page", toInt(meta.get("number"), safePage));
-                model.addAttribute("size", PAGE_SIZE);
+                model.addAttribute("size", size);
                 model.addAttribute("totalPages", Math.max(1, toInt(meta.get("totalPages"), 1)));
                 return;
             }
@@ -170,28 +190,32 @@ public class EmployeePageController {
 
         model.addAttribute("employeeList", List.of());
         model.addAttribute("page", 0);
-        model.addAttribute("size", PAGE_SIZE);
+        model.addAttribute("size", size);
         model.addAttribute("totalPages", 1);
     }
 
-    private void openModal(Model model, Map<String, Object> emp, boolean isEdit) {
+    private void openModal(Model model, Map<String, Object> emp, boolean isEdit, Integer editId) {
         model.addAttribute("modalMode", isEdit ? "edit" : "add");
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("employee", emp);
+        model.addAttribute("offices", getList("/api/offices"));
+        model.addAttribute("managers", fetchManagers(editId));
+        model.addAttribute("jobTitles", fetchJobTitles(emp));
     }
 
     private String resolveOfficeCode(String officeInput) {
         String clean = text(officeInput);
         if (clean == null) return null;
 
-        for (Map<String, Object> office : getList("/api/offices")) {
+        List<Map<String, Object>> offices = getList("/api/offices");
+        for (Map<String, Object> office : offices) {
             String code = text(office.get("officeCode"));
             String city = text(office.get("city"));
             if ((code != null && clean.equalsIgnoreCase(code)) || (city != null && clean.equalsIgnoreCase(city))) {
                 return code != null ? code : clean;
             }
         }
-        return clean;
+        return offices.isEmpty() ? clean : null;
     }
 
     private Integer resolveManagerNumber(String managerInput) {
@@ -201,12 +225,30 @@ public class EmployeePageController {
         Integer numeric = parseInt(clean);
         if (numeric != null) return numeric;
 
-        for (Map<String, Object> mgr : fetchManagers()) {
+        for (Map<String, Object> mgr : fetchManagers(null)) {
             if (clean.equalsIgnoreCase(text(mgr.get("displayName")))) {
                 return (Integer) mgr.get("employeeNumber");
             }
         }
         return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String extractBackendError(RestClientResponseException ex) {
+        try {
+            Map<String, Object> body = ex.getResponseBodyAs(Map.class);
+            if (body != null) {
+                if (body.get("errors") instanceof Map<?, ?> errors && !errors.isEmpty()) {
+                    String details = errors.values().stream()
+                            .map(String::valueOf)
+                            .collect(Collectors.joining(", "));
+                    return "Validation failed: " + details;
+                }
+                String msg = text(body.get("message"));
+                if (msg != null) return msg;
+            }
+        } catch (Exception ignored) { }
+        return "Backend error (" + ex.getStatusCode().value() + ") while saving employee.";
     }
 
     @SuppressWarnings("unchecked")
@@ -218,13 +260,20 @@ public class EmployeePageController {
             if (res == null) return null;
 
             Map<String, Object> emp = new HashMap<>(res);
+            if (text(emp.get("officeCity")) == null && text(emp.get("officeCode")) != null) {
+                String officeCode = text(emp.get("officeCode"));
+                getList("/api/offices").stream()
+                        .filter(o -> officeCode.equalsIgnoreCase(text(o.get("officeCode"))))
+                        .findFirst()
+                        .ifPresent(o -> emp.put("officeCity", text(o.get("city"))));
+            }
             if (emp.get("managerNumber") == null && emp.get("reportsTo") != null) {
                 Integer r = parseInt(String.valueOf(emp.get("reportsTo")));
                 if (r != null) emp.put("managerNumber", r);
             }
             if (text(emp.get("managerName")) == null && emp.get("managerNumber") != null) {
                 Integer mgrNo = parseInt(String.valueOf(emp.get("managerNumber")));
-                fetchManagers().stream()
+                fetchManagers(null).stream()
                         .filter(m -> Objects.equals(m.get("employeeNumber"), mgrNo))
                         .findFirst()
                         .ifPresent(m -> emp.put("managerName", m.get("displayName")));
@@ -235,14 +284,14 @@ public class EmployeePageController {
         }
     }
 
-    private List<Map<String, Object>> fetchManagers() {
+    private List<Map<String, Object>> fetchManagers(Integer excludeId) {
         List<Map<String, Object>> raw = getList("/api/v1/employees/managers");
         if (raw.isEmpty()) raw = getList("/api/v1/employees/get-all?page=0&size=50");
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> item : raw) {
             Integer id = firstInt(item, "employeeNumber", "id", "managerId");
-            if (id == null) continue;
+            if (id == null || Objects.equals(id, excludeId)) continue;
 
             String first = text(item.get("firstName"));
             String last = text(item.get("lastName"));
@@ -251,6 +300,17 @@ public class EmployeePageController {
             if (name != null) result.add(Map.of("employeeNumber", id, "displayName", name));
         }
         return result;
+    }
+
+    private List<String> fetchJobTitles(Map<String, Object> emp) {
+        Set<String> titles = new LinkedHashSet<>();
+        for (Map<String, Object> row : getList("/api/v1/employees/get-all?page=0&size=100")) {
+            String title = text(row.get("jobTitle"));
+            if (title != null) titles.add(title);
+        }
+        String current = text(emp.get("jobTitle"));
+        if (current != null) titles.add(current);
+        return new ArrayList<>(titles);
     }
 
     @SuppressWarnings("unchecked")
@@ -265,6 +325,11 @@ public class EmployeePageController {
         } catch (Exception ex) {
             return List.of();
         }
+    }
+
+    private int clampSize(int size) {
+        if (size <= 0) return DEFAULT_PAGE_SIZE;
+        return Math.min(size, MAX_PAGE_SIZE);
     }
 
     private String firstNonBlankParam(Map<String, String> params, String... keys) {

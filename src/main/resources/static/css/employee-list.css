@@ -76,6 +76,54 @@
     gap: 12px;
 }
 
+.row-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--page-bg);
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    padding: 5px 10px;
+}
+
+.row-stepper-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.stepper-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--primary);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.stepper-btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+}
+
+.stepper-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.stepper-value {
+    min-width: 22px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
 #employeeResults {
     transition: opacity 0.15s ease;
 }

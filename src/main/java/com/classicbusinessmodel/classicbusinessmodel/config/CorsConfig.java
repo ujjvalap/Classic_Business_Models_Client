@@ -5,9 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * Configures CORS so the frontend (port 8080) and backend (port 5000) communicate cleanly across origins.
- */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
