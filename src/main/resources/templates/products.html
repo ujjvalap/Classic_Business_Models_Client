@@ -196,10 +196,8 @@
     // Selected category from Thymeleaf
     const productLine = /*[[${productLine}]]*/ 'Classic Cars';
 
-    // Backend API URL
-    const apiUrl =
-        "http://localhost:8080/api/v1/products/by-line/"
-        + encodeURIComponent(productLine);
+    // Same-origin API URL via static/js/api.js (proxied by Java api/ package to backend)
+    const apiUrl = API.PRODUCTS_BY_LINE(productLine);
 
     const tableBody = document.getElementById("productTableBody");
     const searchInput = document.getElementById("productSearch");
@@ -224,19 +222,37 @@ const saveVehicleBtn = document.getElementById("saveVehicleBtn");
 
 
 
+async function extractProductApiError(response, fallbackMessage) {
+    const rawText = await response.text();
+    if (!rawText) {
+        return fallbackMessage;
+    }
+    try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && parsed.errors && typeof parsed.errors === "object") {
+            const details = Object.values(parsed.errors).join(", ");
+            if (details) return details;
+        }
+        if (parsed && parsed.message) {
+            return parsed.message;
+        }
+    } catch (ignored) {
+        // Use raw text if response is not JSON
+    }
+    return rawText;
+}
+
 // Fetch selected product details
 async function getProductDetails(productCode) {
 
-    const response = await fetch(
-        "http://localhost:8080/api/v1/products/" +
-        encodeURIComponent(productCode)
-    );
+    const response = await fetch(API.PRODUCT_BY_CODE(productCode));
 
     if (!response.ok) {
-        throw new Error("Unable to fetch product details");
+        throw new Error(await extractProductApiError(response, "Unable to fetch product details"));
     }
 
-    return await response.json();
+    const result = await response.json();
+    return (result && result.data) ? result.data : result;
 }
 
 
@@ -381,8 +397,7 @@ updateVehicleForm.addEventListener("submit", async function(event) {
         updateVehicleBtn.textContent = "Updating...";
 
         const response = await fetch(
-            "http://localhost:8080/api/v1/products/" +
-            encodeURIComponent(productCode),
+            API.PRODUCT_BY_CODE(productCode),
             {
                 method: "PUT",
                 headers: {
@@ -393,8 +408,7 @@ updateVehicleForm.addEventListener("submit", async function(event) {
         );
 
         if (!response.ok) {
-            const error = await response.text();
-            throw new Error(error || "Unable to update product");
+            throw new Error(await extractProductApiError(response, "Unable to update product"));
         }
 
         document.getElementById("updateFormMessage").textContent =
@@ -446,7 +460,7 @@ addVehicleForm.addEventListener("submit", async function(event) {
         saveVehicleBtn.textContent = "Saving...";
 
         const response = await fetch(
-            "http://localhost:8080/api/v1/products",
+            API.PRODUCTS,
             {
                 method: "POST",
                 headers: {
@@ -457,8 +471,7 @@ addVehicleForm.addEventListener("submit", async function(event) {
         );
 
         if (!response.ok) {
-            const error = await response.text();
-            throw new Error(error || "Unable to add vehicle");
+            throw new Error(await extractProductApiError(response, "Unable to add vehicle"));
         }
 
         formMessage.textContent = "Vehicle added successfully!";
@@ -480,19 +493,6 @@ addVehicleForm.addEventListener("submit", async function(event) {
         saveVehicleBtn.textContent = "Save Vehicle";
     }
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
     // Load products from backend with search and pagination
@@ -524,15 +524,17 @@ addVehicleForm.addEventListener("submit", async function(event) {
 
             const result = await response.json();
             tableBody.innerHTML = "";
-             totalPages = Math.min(result.totalPages || 0, 5);
+            const rows = result.content || result.data || (Array.isArray(result) ? result : []);
+            const rawTotalPages = result.totalPages ?? (result.page && result.page.totalPages) ?? 0;
+            totalPages = Math.min(rawTotalPages, 5);
 
-            if (!result.content || result.content.length === 0) {
+            if (rows.length === 0) {
                 showMessage("No products found.");
                 renderPagination();
                 return;
             }
 
-            result.content.forEach(function(product) {
+            rows.forEach(function(product) {
                 const row = document.createElement("tr");
                 addCell(row, product.productCode);
                 addCell(row, product.productName);

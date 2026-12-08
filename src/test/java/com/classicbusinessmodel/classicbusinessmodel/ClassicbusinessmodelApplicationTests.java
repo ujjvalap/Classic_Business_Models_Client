@@ -8,6 +8,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.net.URI;
+
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,10 +50,18 @@ class ClassicbusinessmodelApplicationTests {
 				.andExpect(content().string(containsString("href=\"/offices\"")))
 				.andExpect(content().string(containsString("href=\"/payments\"")));
 
-		mockMvc.perform(get("/product-list/Classic%20Cars"))
+		mockMvc.perform(get(URI.create("/product-list/Classic%20Cars")))
 				.andExpect(status().isOk())
 				.andExpect(content().string(not(containsString("href=\"@{"))))
+				.andExpect(content().string(not(containsString("http://localhost:8080"))))
+				.andExpect(content().string(not(containsString("http://localhost:5000"))))
+				.andExpect(content().string(containsString("src=\"/js/api.js\"")))
+				.andExpect(content().string(containsString("API.PRODUCTS_BY_LINE")))
 				.andExpect(content().string(containsString("href=\"/employees\"")));
+
+		mockMvc.perform(get("/js/api.js"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("const API_BASE_URL = \"\"")));
 	}
 
 }

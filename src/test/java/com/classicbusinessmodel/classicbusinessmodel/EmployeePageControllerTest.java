@@ -1,5 +1,6 @@
 package com.classicbusinessmodel.classicbusinessmodel;
 
+import com.classicbusinessmodel.classicbusinessmodel.api.BackendApiClient;
 import com.classicbusinessmodel.classicbusinessmodel.controller.EmployeePageController;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,10 +50,8 @@ class EmployeePageControllerTest {
 
 		@Bean
 		@Primary
-		EmployeePageController employeePageController() throws Exception {
-			var ctor = EmployeePageController.class.getDeclaredConstructor(String.class, RestClient.Builder.class);
-			ctor.setAccessible(true);
-			return ctor.newInstance("http://localhost:5000", builder);
+		BackendApiClient backendApiClient() {
+			return new BackendApiClient("http://localhost:5000", builder);
 		}
 	}
 

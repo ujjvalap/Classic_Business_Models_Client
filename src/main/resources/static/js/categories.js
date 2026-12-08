@@ -1,26 +1,31 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     const categoryGrid = document.getElementById("categoryGrid");
     const noCategories = document.getElementById("noCategories");
+    const searchInput = document.getElementById("categorySearch");
 
     fetch(API.PRODUCT_LINES)
         .then(response => {
             if (!response.ok) {
-                throw new Error("Failed to load categories");
+                throw new Error("Failed to load categories (" + response.status + ")");
             }
 
             return response.json();
         })
-        .then(categories => {
+        .then(data => {
 
-            console.log("Categories from Backend:", categories);
+            const categories = Array.isArray(data)
+                ? data
+                : (data && (data.content || data.data)) || [];
 
             categoryGrid.innerHTML = "";
 
             categories.forEach(category => {
 
                 const categoryName = category.productLine;
+                if (!categoryName) {
+                    return;
+                }
 
                 const card = document.createElement("a");
                 card.className = "category-card";
@@ -35,7 +40,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 categoryGrid.appendChild(card);
             });
 
-            noCategories.hidden = categories.length !== 0;
+            if (searchInput && searchInput.value.trim().length > 0) {
+                searchInput.dispatchEvent(new Event("input"));
+            } else {
+                noCategories.hidden = categories.length !== 0;
+            }
 
         })
         .catch(error => {
