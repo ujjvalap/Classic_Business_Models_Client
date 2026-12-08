@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,7 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Pure Java + Thymeleaf MVC controller connecting UI routes to the external backend APIs.
+ * Optimized Java + Thymeleaf MVC controller connecting UI actions to the external backend APIs.
  */
 @Controller
 @CrossOrigin(originPatterns = "*")
@@ -30,22 +31,25 @@ import java.util.Objects;
 public class EmployeePageController {
 
     private static final int PAGE_SIZE = 5;
-    private static final List<String> DEFAULT_JOB_TITLES = List.of(
-            "President", "VP Sales", "VP Marketing",
-            "Sales Manager (NA)", "Sales Manager", "Sales Rep", "Sales Representative", "Office Manager"
-    );
 
     private final RestClient restClient;
     private final String backendUrl;
 
     @Autowired
     public EmployeePageController(@Value("${app.backend.url:http://localhost:5000}") String backendUrl) {
-        this(backendUrl, RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()));
+        this(backendUrl, defaultClientBuilder());
     }
 
     EmployeePageController(String backendUrl, RestClient.Builder builder) {
         this.backendUrl = backendUrl.replaceAll("/+$", "");
         this.restClient = builder.baseUrl(this.backendUrl).build();
+    }
+
+    private static RestClient.Builder defaultClientBuilder() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(5));
+        return RestClient.builder().requestFactory(factory);
     }
 
     @GetMapping
@@ -60,18 +64,11 @@ public class EmployeePageController {
         model.addAttribute("search", search);
 
         if ("add".equalsIgnoreCase(modal)) {
-            Map<String, Object> blank = new HashMap<>();
-            model.addAttribute("modalMode", "add");
-            model.addAttribute("isEdit", false);
-            model.addAttribute("employee", blank);
-            loadDropdowns(model, blank, null);
+            openModal(model, new HashMap<>(), false);
         } else if ("edit".equalsIgnoreCase(modal) && editId != null) {
             Map<String, Object> existing = getEmployee(editId);
             if (existing != null) {
-                model.addAttribute("modalMode", "edit");
-                model.addAttribute("isEdit", true);
-                model.addAttribute("employee", existing);
-                loadDropdowns(model, existing, editId);
+                openModal(model, existing, true);
             }
         }
         return "employee/employee-list";
@@ -87,14 +84,29 @@ public class EmployeePageController {
         Integer empNo = parseInt(params.get("employeeNumber"));
         boolean isUpdate = empNo != null;
 
+        String rawOffice = firstNonBlankParam(params, "officeInput", "officeCode");
+        String resolvedOfficeCode = resolveOfficeCode(rawOffice);
+
+        String rawManager = firstNonBlankParam(params, "managerInput", "managerNumber");
+        Integer resolvedManagerNum = resolveManagerNumber(rawManager);
+        if (rawManager != null && resolvedManagerNum == null) {
+            redirectAttributes.addFlashAttribute("toastType", "info");
+            redirectAttributes.addFlashAttribute("statusMessage",
+                    "Manager '" + rawManager + "' was not found. Enter a valid manager name or employee number.");
+            redirectAttributes.addAttribute("search", search);
+            redirectAttributes.addAttribute("page", page);
+            redirectAttributes.addAttribute("size", PAGE_SIZE);
+            return "redirect:/employees";
+        }
+
         Map<String, Object> payload = new HashMap<>();
-        payload.put("firstName", params.get("firstName"));
-        payload.put("lastName", params.get("lastName"));
-        payload.put("jobTitle", params.get("jobTitle"));
-        payload.put("email", params.get("email"));
-        payload.put("extension", params.get("extension"));
-        payload.put("officeCode", params.get("officeCode"));
-        payload.put("managerNumber", parseInt(params.get("managerNumber")));
+        payload.put("firstName", text(params.get("firstName")));
+        payload.put("lastName", text(params.get("lastName")));
+        payload.put("jobTitle", text(params.get("jobTitle")));
+        payload.put("email", text(params.get("email")));
+        payload.put("extension", text(params.get("extension")));
+        payload.put("officeCode", resolvedOfficeCode);
+        payload.put("managerNumber", resolvedManagerNum);
 
         try {
             if (isUpdate) {
@@ -133,10 +145,11 @@ public class EmployeePageController {
 
     @SuppressWarnings("unchecked")
     private void loadEmployeePage(String search, int page, Model model) {
+        int safePage = Math.max(0, page);
         try {
             Map<String, Object> res = restClient.get()
                     .uri(u -> {
-                        var b = u.path("/api/v1/employees/get-all").queryParam("page", page).queryParam("size", PAGE_SIZE);
+                        var b = u.path("/api/v1/employees/get-all").queryParam("page", safePage).queryParam("size", PAGE_SIZE);
                         if (search != null && !search.isBlank()) b.queryParam("keyword", search.trim());
                         return b.build();
                     })
@@ -146,17 +159,54 @@ public class EmployeePageController {
                 List<?> rows = res.get("content") instanceof List<?> list ? list : List.of();
                 Map<String, Object> meta = res.get("page") instanceof Map<?, ?> m ? (Map<String, Object>) m : res;
                 model.addAttribute("employeeList", rows.size() > PAGE_SIZE ? rows.subList(0, PAGE_SIZE) : rows);
-                model.addAttribute("page", toInt(meta.get("number"), page));
+                model.addAttribute("page", toInt(meta.get("number"), safePage));
                 model.addAttribute("size", PAGE_SIZE);
                 model.addAttribute("totalPages", Math.max(1, toInt(meta.get("totalPages"), 1)));
                 return;
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ex) {
+            model.addAttribute("backendError", "Could not load data from backend at " + backendUrl + ".");
+        }
 
         model.addAttribute("employeeList", List.of());
         model.addAttribute("page", 0);
         model.addAttribute("size", PAGE_SIZE);
         model.addAttribute("totalPages", 1);
+    }
+
+    private void openModal(Model model, Map<String, Object> emp, boolean isEdit) {
+        model.addAttribute("modalMode", isEdit ? "edit" : "add");
+        model.addAttribute("isEdit", isEdit);
+        model.addAttribute("employee", emp);
+    }
+
+    private String resolveOfficeCode(String officeInput) {
+        String clean = text(officeInput);
+        if (clean == null) return null;
+
+        for (Map<String, Object> office : getList("/api/offices")) {
+            String code = text(office.get("officeCode"));
+            String city = text(office.get("city"));
+            if ((code != null && clean.equalsIgnoreCase(code)) || (city != null && clean.equalsIgnoreCase(city))) {
+                return code != null ? code : clean;
+            }
+        }
+        return clean;
+    }
+
+    private Integer resolveManagerNumber(String managerInput) {
+        String clean = text(managerInput);
+        if (clean == null) return null;
+
+        Integer numeric = parseInt(clean);
+        if (numeric != null) return numeric;
+
+        for (Map<String, Object> mgr : fetchManagers()) {
+            if (clean.equalsIgnoreCase(text(mgr.get("displayName")))) {
+                return (Integer) mgr.get("employeeNumber");
+            }
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked")
@@ -169,12 +219,13 @@ public class EmployeePageController {
 
             Map<String, Object> emp = new HashMap<>(res);
             if (emp.get("managerNumber") == null && emp.get("reportsTo") != null) {
-                emp.put("managerNumber", toIntObj(emp.get("reportsTo")));
+                Integer r = parseInt(String.valueOf(emp.get("reportsTo")));
+                if (r != null) emp.put("managerNumber", r);
             }
             if (text(emp.get("managerName")) == null && emp.get("managerNumber") != null) {
-                Integer mgrNo = toIntObj(emp.get("managerNumber"));
-                fetchManagers(null).stream()
-                        .filter(m -> Objects.equals(toIntObj(m.get("employeeNumber")), mgrNo))
+                Integer mgrNo = parseInt(String.valueOf(emp.get("managerNumber")));
+                fetchManagers().stream()
+                        .filter(m -> Objects.equals(m.get("employeeNumber"), mgrNo))
                         .findFirst()
                         .ifPresent(m -> emp.put("managerName", m.get("displayName")));
             }
@@ -184,52 +235,20 @@ public class EmployeePageController {
         }
     }
 
-    private void loadDropdowns(Model model, Map<String, Object> emp, Integer excludeId) {
-        List<Map<String, Object>> offices = getList("/api/offices");
-        List<Map<String, Object>> managers = fetchManagers(excludeId);
-
-        String city = text(emp.get("officeCity"));
-        if (text(emp.get("officeCode")) == null && city != null) {
-            offices.stream().filter(o -> city.equalsIgnoreCase(text(o.get("city")))).findFirst()
-                    .ifPresent(o -> emp.put("officeCode", o.get("officeCode")));
-        }
-
-        String mgrName = text(emp.get("managerName"));
-        if (emp.get("managerNumber") == null && mgrName != null) {
-            managers.stream().filter(m -> mgrName.equalsIgnoreCase(text(m.get("displayName")))).findFirst()
-                    .ifPresent(m -> emp.put("managerNumber", m.get("employeeNumber")));
-        }
-
-        String title = text(emp.get("jobTitle"));
-        List<String> titles = (title == null || DEFAULT_JOB_TITLES.contains(title))
-                ? DEFAULT_JOB_TITLES : appendTitle(title);
-
-        model.addAttribute("offices", offices);
-        model.addAttribute("managers", managers);
-        model.addAttribute("jobTitles", titles);
-    }
-
-    private List<String> appendTitle(String extra) {
-        List<String> list = new ArrayList<>(DEFAULT_JOB_TITLES);
-        list.add(extra);
-        return list;
-    }
-
-    private List<Map<String, Object>> fetchManagers(Integer excludeId) {
+    private List<Map<String, Object>> fetchManagers() {
         List<Map<String, Object>> raw = getList("/api/v1/employees/managers");
-        if (raw.isEmpty()) {
-            raw = getList("/api/v1/employees/get-all?page=0&size=50");
-        }
+        if (raw.isEmpty()) raw = getList("/api/v1/employees/get-all?page=0&size=50");
+
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> item : raw) {
             Integer id = firstInt(item, "employeeNumber", "id", "managerId");
-            if (id == null || Objects.equals(id, excludeId)) continue;
+            if (id == null) continue;
 
-            String name = joinName(text(item.get("firstName")), text(item.get("lastName")));
+            String first = text(item.get("firstName"));
+            String last = text(item.get("lastName"));
+            String name = (first != null && last != null) ? first + " " + last : (first != null ? first : last);
             if (name == null) name = firstText(item, "managerName", "fullName", "name");
-            if (name == null) name = "Manager #" + id;
-
-            result.add(Map.of("employeeNumber", id, "displayName", name));
+            if (name != null) result.add(Map.of("employeeNumber", id, "displayName", name));
         }
         return result;
     }
@@ -238,9 +257,7 @@ public class EmployeePageController {
     private List<Map<String, Object>> getList(String path) {
         try {
             Object body = restClient.get().uri(path).accept(MediaType.APPLICATION_JSON).retrieve().body(Object.class);
-            if (body instanceof Map<?, ?> m) {
-                body = m.containsKey("content") ? m.get("content") : m.get("data");
-            }
+            if (body instanceof Map<?, ?> m) body = m.containsKey("content") ? m.get("content") : m.get("data");
             if (!(body instanceof List<?> list)) return List.of();
             List<Map<String, Object>> rows = new ArrayList<>();
             for (Object o : list) if (o instanceof Map<?, ?> m) rows.add((Map<String, Object>) m);
@@ -250,9 +267,17 @@ public class EmployeePageController {
         }
     }
 
+    private String firstNonBlankParam(Map<String, String> params, String... keys) {
+        for (String k : keys) {
+            String val = text(params.get(k));
+            if (val != null) return val;
+        }
+        return null;
+    }
+
     private Integer firstInt(Map<String, Object> map, String... keys) {
         for (String k : keys) {
-            Integer v = toIntObj(map.get(k));
+            Integer v = parseInt(map.get(k) != null ? String.valueOf(map.get(k)) : null);
             if (v != null) return v;
         }
         return null;
@@ -264,11 +289,6 @@ public class EmployeePageController {
             if (v != null) return v;
         }
         return null;
-    }
-
-    private String joinName(String first, String last) {
-        if (first != null && last != null) return first + " " + last;
-        return first != null ? first : last;
     }
 
     private String text(Object val) {
@@ -283,10 +303,6 @@ public class EmployeePageController {
         } catch (NumberFormatException ex) {
             return null;
         }
-    }
-
-    private Integer toIntObj(Object val) {
-        return val instanceof Number n ? n.intValue() : (val instanceof String s ? parseInt(s) : null);
     }
 
     private int toInt(Object val, int fallback) {

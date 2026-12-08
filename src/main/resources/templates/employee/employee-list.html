@@ -24,7 +24,7 @@
 
 <body>
 
-<!-- SCREEN-CENTERED ALERT NOTIFICATION (Zero JS) -->
+<!-- SCREEN-CENTERED ALERT NOTIFICATION -->
 <div th:if="${statusMessage != null}"
      class="toast-container"
      role="alert"
@@ -74,7 +74,7 @@
                 </div>
             </div>
 
-            <!-- SEARCH & ADD TOOLBAR (Zero JS) -->
+            <!-- KEYWORD AUTO-SEARCH & ADD TOOLBAR -->
             <div class="toolbar-row">
                 <form th:action="@{/employees}" method="get" class="search-form">
                     <input type="hidden" name="size" th:value="${size}">
@@ -84,15 +84,8 @@
                                type="text"
                                name="search"
                                th:value="${search}"
-                               list="employeeSearchSuggestions"
-                               placeholder="Search by name, job title or office (Press Enter)..."
+                               placeholder="Search employees by keyword..."
                                autocomplete="off">
-                        <datalist id="employeeSearchSuggestions">
-                            <option th:each="emp : ${employeeList}" th:value="${emp['firstName']}"></option>
-                            <option th:each="emp : ${employeeList}" th:value="${emp['lastName']}"></option>
-                            <option th:each="emp : ${employeeList}" th:value="${emp['jobTitle']}"></option>
-                            <option th:each="emp : ${employeeList}" th:value="${emp['officeCity']}"></option>
-                        </datalist>
                         <button type="submit"
                                 class="search-submit-btn"
                                 title="Search"
@@ -112,90 +105,94 @@
                 </div>
             </div>
 
-            <!-- EMPLOYEE TABLE -->
-            <div class="table-container">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Emp No.</th>
-                        <th>First Name</th>
-                        <th>Last Name</th>
-                        <th>Job Title</th>
-                        <th>Office</th>
-                        <th class="actions-col">Actions</th>
-                    </tr>
-                    </thead>
+            <div id="employeeResults">
+                <!-- EMPLOYEE TABLE -->
+                <div class="table-container">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Emp No.</th>
+                            <th>First Name</th>
+                            <th>Last Name</th>
+                            <th>Job Title</th>
+                            <th>Office</th>
+                            <th class="actions-col">Actions</th>
+                        </tr>
+                        </thead>
 
-                    <tbody>
-                    <tr th:each="emp : ${employeeList}">
-                        <td>
-                            <span class="emp-badge" th:text="${'#' + emp['employeeNumber']}">#1002</span>
-                        </td>
-                        <td class="emp-name" th:text="${emp['firstName']}">Gerard</td>
-                        <td class="emp-name" th:text="${emp['lastName']}">Bond</td>
-                        <td>
-                            <span class="job-tag" th:text="${emp['jobTitle']}">Sales Manager</span>
-                        </td>
-                        <td>
-                            <span class="office-cell">
-                                <i class="fa-solid fa-location-dot office-pin"></i>
-                                <span th:text="${emp['officeCity']}">New York</span>
-                            </span>
-                        </td>
-                        <td class="actions-col">
-                            <div class="actions">
-                                <a th:href="@{/employees/view/{id}(id=${emp['employeeNumber']})}"
-                                   class="action-pill action-pill-view"
-                                   title="View Employee"
-                                   aria-label="View Employee">
-                                    <i class="fa-solid fa-id-card"></i>
-                                    <span>View</span>
-                                </a>
+                        <tbody>
+                        <tr th:each="emp : ${employeeList}">
+                            <td>
+                                <span class="emp-badge" th:text="${'#' + emp['employeeNumber']}">#1002</span>
+                            </td>
+                            <td class="emp-name" th:text="${emp['firstName']}">Gerard</td>
+                            <td class="emp-name" th:text="${emp['lastName']}">Bond</td>
+                            <td>
+                                <span class="job-tag" th:text="${emp['jobTitle']}">Sales Manager</span>
+                            </td>
+                            <td>
+                                <span class="office-cell">
+                                    <i class="fa-solid fa-location-dot office-pin"></i>
+                                    <span th:text="${emp['officeCity']}">New York</span>
+                                </span>
+                            </td>
+                            <td class="actions-col">
+                                <div class="actions">
+                                    <a th:href="@{/employees/view/{id}(id=${emp['employeeNumber']})}"
+                                       class="action-pill action-pill-view"
+                                       title="View Employee"
+                                       aria-label="View Employee">
+                                        <i class="fa-solid fa-id-card"></i>
+                                        <span>View</span>
+                                    </a>
 
-                                <a th:href="@{/employees(modal='edit', editId=${emp['employeeNumber']}, search=${search}, page=${page}, size=${size})}"
-                                   class="action-pill action-pill-edit"
-                                   title="Edit Employee"
-                                   aria-label="Edit Employee">
-                                    <i class="fa-solid fa-user-pen"></i>
-                                    <span>Edit</span>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
+                                    <a th:href="@{/employees(modal='edit', editId=${emp['employeeNumber']}, search=${search}, page=${page}, size=${size})}"
+                                       class="action-pill action-pill-edit"
+                                       title="Edit Employee"
+                                       aria-label="Edit Employee">
+                                        <i class="fa-solid fa-user-pen"></i>
+                                        <span>Edit</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
 
-                    <tr th:if="${#lists.isEmpty(employeeList)}">
-                        <td colspan="6" class="empty-message">
-                            No employees found.
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
+                        <tr th:if="${#lists.isEmpty(employeeList)}">
+                            <td colspan="6"
+                                class="empty-message"
+                                th:text="${backendError != null ? backendError : 'No employees found.'}">
+                                No employees found.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-            <!-- PAGINATION -->
-            <div class="pagination-wrap" th:if="${totalPages > 1}">
-                <div class="pagination">
-                    <a class="page-btn"
-                       th:if="${page > 0}"
-                       th:href="@{/employees(search=${search}, page=${page - 1}, size=${size})}">
-                        <i class="fa-solid fa-chevron-left"></i>
-                        <span>Previous</span>
-                    </a>
+                <!-- PAGINATION -->
+                <div class="pagination-wrap" th:if="${totalPages > 1}">
+                    <div class="pagination">
+                        <a class="page-btn"
+                           th:if="${page > 0}"
+                           th:href="@{/employees(search=${search}, page=${page - 1}, size=${size})}">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            <span>Previous</span>
+                        </a>
 
-                    <a th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
-                       th:href="@{/employees(search=${search}, page=${i}, size=${size})}"
-                       th:text="${i + 1}"
-                       class="page-btn"
-                       th:classappend="${i == page} ? 'active' : ''">
-                        1
-                    </a>
+                        <a th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                           th:href="@{/employees(search=${search}, page=${i}, size=${size})}"
+                           th:text="${i + 1}"
+                           class="page-btn"
+                           th:classappend="${i == page} ? 'active' : ''">
+                            1
+                        </a>
 
-                    <a class="page-btn"
-                       th:if="${page + 1 < totalPages}"
-                       th:href="@{/employees(search=${search}, page=${page + 1}, size=${size})}">
-                        <span>Next</span>
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </a>
+                        <a class="page-btn"
+                           th:if="${page + 1 < totalPages}"
+                           th:href="@{/employees(search=${search}, page=${page + 1}, size=${size})}">
+                            <span>Next</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -204,7 +201,7 @@
 
 </div>
 
-<!-- UNIFIED ADD / UPDATE POPUP MODAL (Pure CSS + Thymeleaf, Zero JS) -->
+<!-- UNIFIED ADD / UPDATE POPUP MODAL (All Input Fields, Zero Select Lists) -->
 <div th:if="${modalMode != null}" class="modal-backdrop">
     <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
        class="modal-backdrop-close"
@@ -252,14 +249,12 @@
 
                 <div class="form-group">
                     <label for="formJobTitle">Job Title <span class="required-star">*</span></label>
-                    <select id="formJobTitle" name="jobTitle" required>
-                        <option value="">Select job title</option>
-                        <option th:each="title : ${jobTitles}"
-                                th:value="${title}"
-                                th:text="${title}"
-                                th:selected="${employee['jobTitle'] == title}">
-                        </option>
-                    </select>
+                    <input id="formJobTitle"
+                           type="text"
+                           name="jobTitle"
+                           th:value="${employee['jobTitle']}"
+                           placeholder="Enter job title (e.g., VP Sales)"
+                           required>
                 </div>
 
                 <div class="form-group">
@@ -273,15 +268,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="formOfficeCode">Office <span class="required-star">*</span></label>
-                    <select id="formOfficeCode" name="officeCode" required>
-                        <option value="">Select office</option>
-                        <option th:each="office : ${offices}"
-                                th:value="${office['officeCode']}"
-                                th:text="${office['city']}"
-                                th:selected="${(employee['officeCode'] != null and #strings.toString(employee['officeCode']) == #strings.toString(office['officeCode'])) or (employee['officeCity'] != null and #strings.equalsIgnoreCase(#strings.trim(employee['officeCity']), #strings.trim(office['city'])))}">
-                        </option>
-                    </select>
+                    <label for="formOfficeInput">Office <span class="required-star">*</span></label>
+                    <input id="formOfficeInput"
+                           type="text"
+                           name="officeInput"
+                           th:value="${!#strings.isEmpty(employee['officeCity']) ? employee['officeCity'] : employee['officeCode']}"
+                           placeholder="Enter office city or code (e.g., San Francisco or 1)"
+                           required>
                 </div>
 
                 <div class="form-group">
@@ -295,21 +288,17 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="formManagerNumber">
+                    <label for="formManagerInput">
                         Reports To
-                        <span th:if="${!isEdit or employee['managerNumber'] != null}" class="required-star">*</span>
+                        <span th:if="${!isEdit or !#strings.isEmpty(employee['managerName']) or employee['managerNumber'] != null}"
+                              class="required-star">*</span>
                     </label>
-                    <select id="formManagerNumber" name="managerNumber" th:required="${!isEdit or employee['managerNumber'] != null}">
-                        <option value=""
-                                th:text="${(isEdit and employee['managerNumber'] == null) ? 'No Manager' : 'Select manager'}">
-                            Select manager
-                        </option>
-                        <option th:each="manager : ${managers}"
-                                th:value="${manager['employeeNumber']}"
-                                th:text="${manager['displayName']}"
-                                th:selected="${(employee['managerNumber'] != null and manager['employeeNumber'] != null and #strings.toString(employee['managerNumber']) == #strings.toString(manager['employeeNumber'])) or (!#strings.isEmpty(employee['managerName']) and #strings.equalsIgnoreCase(#strings.trim(employee['managerName']), #strings.trim(manager['displayName'])))}">
-                        </option>
-                    </select>
+                    <input id="formManagerInput"
+                           type="text"
+                           name="managerInput"
+                           th:value="${!#strings.isEmpty(employee['managerName']) ? employee['managerName'] : employee['managerNumber']}"
+                           th:placeholder="${(isEdit and #strings.isEmpty(employee['managerName']) and employee['managerNumber'] == null) ? 'No Manager (optional)' : 'Enter manager name or number (e.g., Diane Murphy)'}"
+                           th:required="${!isEdit or !#strings.isEmpty(employee['managerName']) or employee['managerNumber'] != null}">
                 </div>
 
                 <div class="form-group">
@@ -338,5 +327,113 @@
     </div>
 </div>
 
+<!-- Same-Origin Live Auto-Search (No CORS Issue, Auto-Restores Default List When Text Removed) -->
+<script th:inline="none">
+(function () {
+    const form = document.querySelector(".search-form");
+    const input = document.getElementById("employeeSearchInput");
+    const resultsBox = document.getElementById("employeeResults");
+    const addBtn = document.getElementById("addEmployeeBtn");
+    const sizeInput = form ? form.querySelector("input[name='size']") : null;
+
+    if (!form || !input || !resultsBox) {
+        return;
+    }
+
+    const pageSize = sizeInput && sizeInput.value ? sizeInput.value : "5";
+    let debounceTimer = null;
+    let activeController = null;
+    let lastQuery = input.value.trim();
+
+    function syncAddLink(query) {
+        if (!addBtn) {
+            return;
+        }
+        const url = new URL(addBtn.href, window.location.origin);
+        url.searchParams.set("search", query);
+        url.searchParams.set("page", "0");
+        url.searchParams.set("size", pageSize);
+        addBtn.href = url.pathname + url.search;
+    }
+
+    async function runSearch(rawQuery) {
+        const query = rawQuery.trim();
+        lastQuery = query;
+
+        if (activeController) {
+            activeController.abort();
+        }
+        const controller = new AbortController();
+        activeController = controller;
+
+        const params = new URLSearchParams();
+        if (query.length > 0) {
+            params.set("search", query);
+        }
+        params.set("page", "0");
+        params.set("size", pageSize);
+
+        const targetUrl = "/employees?" + params.toString();
+        resultsBox.classList.add("is-loading");
+
+        try {
+            const response = await fetch(targetUrl, {
+                method: "GET",
+                signal: controller.signal
+            });
+            if (!response.ok || activeController !== controller) {
+                return;
+            }
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            const freshResults = doc.getElementById("employeeResults");
+            if (freshResults) {
+                resultsBox.innerHTML = freshResults.innerHTML;
+            }
+            syncAddLink(query);
+            window.history.replaceState(null, "", targetUrl);
+        } catch (err) {
+            if (err.name !== "AbortError") {
+                // Keep UI usable if transient error occurs
+            }
+        } finally {
+            if (activeController === controller) {
+                resultsBox.classList.remove("is-loading");
+            }
+        }
+    }
+
+    input.addEventListener("input", function () {
+        const rawValue = input.value;
+        const trimmed = rawValue.trim();
+
+        clearTimeout(debounceTimer);
+
+        if (trimmed.length === 0) {
+            const hasSearch = new URLSearchParams(window.location.search).has("search");
+            if (lastQuery !== "" || hasSearch) {
+                runSearch("");
+            } else {
+                syncAddLink("");
+            }
+            return;
+        }
+
+        if (trimmed === lastQuery) {
+            return;
+        }
+
+        debounceTimer = setTimeout(function () {
+            runSearch(rawValue);
+        }, 180);
+    });
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        clearTimeout(debounceTimer);
+        runSearch(input.value);
+    });
+})();
+</script>
 </body>
 </html>
