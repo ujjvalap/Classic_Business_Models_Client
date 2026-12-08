@@ -1,0 +1,332 @@
+
+/* ============ CATEGORY DASHBOARD ============ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #f4f8ff;
+    color: #111827;
+    overflow-x: hidden;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+
+/* ============ MAIN DASHBOARD ============ */
+
+.dashboard {
+    display: flex;
+    min-height: 100vh;
+}
+
+
+/* ============ SIDEBAR ============ */
+
+.sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: #082b70;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: 20px 12px;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 5px 25px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.sidebar-brand i {
+    font-size: 35px;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+
+.menu-item i {
+    width: 18px;
+    text-align: center;
+}
+
+.menu-item:hover,
+.menu-item.active {
+    background: #1e6bf0;
+}
+
+.team-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: auto;
+    padding: 15px 5px 5px;
+    font-size: 11px;
+}
+
+.team-info i {
+    font-size: 27px;
+}
+
+
+/* ============ MAIN CONTENT ============ */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 15px 25px;
+}
+
+
+/* ============ HEADER ============ */
+
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(30, 80, 170, 0.08);
+    margin-bottom: 16px;
+}
+
+.dashboard-header h3 {
+    font-size: 21px;
+    color: #0a2f7d;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-actions i {
+    color: #0a2f7d;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.admin-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #1e6bf0;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* ============ CATEGORY SECTION ============ */
+
+.category-section {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+
+/* ============ CATEGORY SEARCH ============ */
+
+.category-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    border: 1px solid #cbdcf5;
+    border-radius: 30px;
+    padding: 9px 16px;
+    margin-bottom: 16px;
+}
+
+.category-search i {
+    color: #0b4fd6;
+    font-size: 15px;
+}
+
+.category-search input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: #111827;
+    background: transparent;
+}
+
+
+/* ============ CATEGORY GRID ============ */
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+
+/* ============ CATEGORY CARD ============ */
+
+.category-card {
+    background: #eaf2ff;
+    border: 1px solid #c5daf8;
+    border-radius: 13px;
+    height: 155px;
+    padding: 15px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+    cursor: pointer;
+
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.category-card:hover {
+    background: #dceaff;
+    border-color: #1e6bf0;
+}
+
+.category-card h4 {
+    color: #0a2f7d;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+/* Center Vintage Cars card */
+
+.category-card:last-child {
+    grid-column: 2;
+}
+
+
+/* ============ NO CATEGORY MESSAGE ============ */
+
+.no-categories {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    padding: 25px;
+}
+
+
+/* ============ RESPONSIVE DESIGN ============ */
+
+@media (max-width: 900px) {
+
+    .sidebar {
+        width: 180px;
+    }
+
+    .main-content {
+        padding: 15px;
+    }
+
+    .category-grid {
+        gap: 12px;
+    }
+
+    .category-card {
+        height: 145px;
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .dashboard {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+        padding: 12px;
+    }
+
+    .sidebar-brand {
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 8px;
+    }
+
+    .sidebar-menu {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 8px;
+    }
+
+    .menu-item {
+        flex-shrink: 0;
+    }
+
+    .team-info {
+        display: none;
+    }
+
+    .main-content {
+        padding: 15px;
+    }
+
+    .dashboard-header h3 {
+        font-size: 16px;
+    }
+
+    .category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .category-card {
+        height: 150px;
+    }
+
+    .category-card:last-child {
+        grid-column: auto;
+    }
+
+    .category-card img {
+        height: 95px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .category-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
