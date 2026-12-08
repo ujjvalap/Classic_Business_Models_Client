@@ -45,7 +45,8 @@ class HomeControllerTest {
 		mockMvc.perform(get("/css/employee-list.css"))
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith("text/css"))
-				.andExpect(content().string(containsString(".btn-edit")));
+				.andExpect(content().string(containsString(".action-pill-view")))
+				.andExpect(content().string(containsString(".action-pill-edit")));
 
 		mockMvc.perform(get("/css/employee-modal.css"))
 				.andExpect(status().isOk())

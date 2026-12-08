@@ -1,11 +1,12 @@
 
 package com.classicbusinessmodel.classicbusinessmodel.service;
 
+import com.classicbusinessmodel.classicbusinessmodel.api.BackendApiClient;
 import com.classicbusinessmodel.classicbusinessmodel.dto.OrderDto;
 import com.classicbusinessmodel.classicbusinessmodel.dto.OrderPageDto;
 import com.classicbusinessmodel.classicbusinessmodel.dto.CreateOrderRequest;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.http.MediaType;
@@ -21,13 +22,9 @@ public class OrderApiService {
 
     private final RestClient restClient;
 
-    public OrderApiService(
-            @Value("${backend.base-url:http://localhost:8080}")
-            String backendUrl) {
-
-        this.restClient = RestClient.builder()
-                .baseUrl(backendUrl)
-                .build();
+    @Autowired
+    public OrderApiService(BackendApiClient apiClient) {
+        this.restClient = apiClient.restClient();
     }
 
     // 1. Get all orders

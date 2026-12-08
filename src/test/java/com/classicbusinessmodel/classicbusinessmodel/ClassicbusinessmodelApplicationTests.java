@@ -30,9 +30,9 @@ class ClassicbusinessmodelApplicationTests {
 	@Test
 	void error404RendersCustomPageNotFoundTemplate() throws Exception {
 		mockMvc.perform(get("/error")
-						.accept(MediaType.TEXT_HTML)
-						.requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
-						.requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/page-does-not-exist"))
+				.accept(MediaType.TEXT_HTML)
+				.requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+				.requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/page-does-not-exist"))
 				.andExpect(status().isNotFound())
 				.andExpect(content().string(containsString("404")))
 				.andExpect(content().string(containsString("Page Not Found")))
