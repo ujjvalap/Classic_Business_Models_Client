@@ -45,12 +45,17 @@
                     <tbody>
                     <tr th:each="office : ${officeList}">
                         <td><span class="emp-badge" th:text="${office['officeCode']}">1</span></td>
-                        <td class="emp-name" th:text="${office['city']}">San Francisco</td>
+                        <td>
+                            <a class="emp-name office-city-link"
+                               title="View Office Employees"
+                               th:href="@{/offices(modal='view', editCode=${office['officeCode']}, search=${search}, page=${currentPage}, size=${pageSize})}"
+                               th:text="${office['city']}">San Francisco</a>
+                        </td>
                         <td th:text="${office['phone']}">+1 650 219 4782</td>
                         <td th:text="${office['country']}">USA</td>
                         <td><span class="job-tag" th:text="${office['territory']}">NA</span></td>
                         <td class="actions-col"><div class="actions office-actions">
-                            <a class="btn-icon btn-view" title="View Office" aria-label="View Office" th:href="@{/offices(modal='view', editCode=${office['officeCode']}, search=${search}, page=${currentPage}, size=${pageSize})}"><i class="fa-solid fa-eye"></i></a>
+                            <a class="btn-icon btn-view" title="View Office Employees" aria-label="View Office Employees" th:href="@{/offices(modal='view', editCode=${office['officeCode']}, search=${search}, page=${currentPage}, size=${pageSize})}"><i class="fa-solid fa-eye"></i></a>
                             <a class="btn-icon btn-edit" title="Edit Office" aria-label="Edit Office" th:href="@{/offices(modal='edit', editCode=${office['officeCode']}, search=${search}, page=${currentPage}, size=${pageSize})}"><i class="fa-solid fa-pen"></i></a>
                         </div></td>
                     </tr>
@@ -83,27 +88,48 @@
     </main>
 </div>
 
-<!-- View Office popup -->
+<!-- View Office Employees popup -->
 <div th:if="${modalMode == 'view'}" class="modal-backdrop">
     <a th:href="@{/offices(search=${search}, page=${currentPage}, size=${pageSize})}" class="modal-backdrop-close" aria-label="Close popup"></a>
     <div class="modal-dialog office-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="viewOfficeTitle">
         <div class="modal-header">
-            <div class="header-title-wrap"><div class="header-icon"><i class="fa-solid fa-eye"></i></div><div><h2 id="viewOfficeTitle">Office Details</h2><p>Complete office information</p></div></div>
+            <div class="header-title-wrap">
+                <div class="header-icon"><i class="fa-solid fa-users"></i></div>
+                <div>
+                    <h2 id="viewOfficeTitle" th:text="${(office['city'] != null ? office['city'] : 'Office') + ' Employees'}">Office Employees</h2>
+                    <p>Employees working in this office</p>
+                </div>
+            </div>
             <a th:href="@{/offices(search=${search}, page=${currentPage}, size=${pageSize})}" class="modal-close" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></a>
         </div>
-        <div class="office-details-grid">
-            <div><small>Office Code</small><strong th:text="${office['officeCode']}"></strong></div>
-            <div><small>City</small><strong th:text="${office['city']}"></strong></div>
-            <div><small>Phone</small><strong th:text="${office['phone']}"></strong></div>
-            <div><small>Country</small><strong th:text="${office['country']}"></strong></div>
-            <div><small>Address Line 1</small><strong th:text="${office['addressLine1']}"></strong></div>
-            <div><small>Address Line 2</small><strong th:text="${office['addressLine2']}"></strong></div>
-            <div><small>State</small><strong th:text="${office['state']}"></strong></div>
-            <div><small>Postal Code</small><strong th:text="${office['postalCode']}"></strong></div>
-            <div><small>Territory</small><strong th:text="${office['territory']}"></strong></div>
+        <div class="office-emp-summary">
+            <span class="office-emp-label">Total Employees in this Office</span>
+            <span class="office-emp-count" th:text="${employeeCount + (employeeCount == 1 ? ' Employee' : ' Employees')}">0 Employees</span>
+        </div>
+        <div class="office-emp-table-wrap">
+            <table class="office-emp-table">
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Employee Name</th>
+                    <th>Job Title</th>
+                    <th>Email</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="emp, iterStat : ${officeEmployees}">
+                    <td><span class="emp-badge" th:text="${iterStat.count}">1</span></td>
+                    <td class="emp-name" th:text="${#strings.trim((emp['firstName'] != null ? emp['firstName'] : '') + ' ' + (emp['lastName'] != null ? emp['lastName'] : ''))}">Name</td>
+                    <td th:text="${emp['jobTitle'] ?: '-'}">Job Title</td>
+                    <td th:text="${emp['email'] ?: '-'}">email@classicmodels.com</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(officeEmployees)}">
+                    <td colspan="4" class="empty-message">No employees found in this office.</td>
+                </tr>
+                </tbody>
+            </table>
         </div>
         <div class="form-actions">
-            <a th:href="@{/offices(modal='edit', editCode=${office['officeCode']}, search=${search}, page=${currentPage}, size=${pageSize})}" class="btn btn-primary"><i class="fa-solid fa-pen"></i> Edit Office</a>
             <a th:href="@{/offices(search=${search}, page=${currentPage}, size=${pageSize})}" class="btn btn-secondary">Close</a>
         </div>
     </div>

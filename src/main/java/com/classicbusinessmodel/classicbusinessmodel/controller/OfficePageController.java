@@ -70,10 +70,16 @@ public class OfficePageController {
 
         if ("view".equalsIgnoreCase(modal) && editCode != null) {
             Map<String, Object> office = fetchOffice(editCode);
+            if (office == null) {
+                office = findOfficeByCode(offices, editCode);
+            }
             if (office != null) {
+                List<Map<String, Object>> officeEmployees = fetchEmployeesByOffice(office);
                 model.addAttribute("modalMode", "view");
                 model.addAttribute("isView", true);
                 model.addAttribute("office", office);
+                model.addAttribute("officeEmployees", officeEmployees);
+                model.addAttribute("employeeCount", officeEmployees.size());
             }
         } else if ("add".equalsIgnoreCase(modal)) {
             model.addAttribute("modalMode", "add");
@@ -145,7 +151,127 @@ public class OfficePageController {
         }
     }
 
+    private Map<String, Object> findOfficeByCode(List<Map<String, Object>> offices, String officeCode) {
+        if (officeCode == null) {
+            return null;
+        }
+        String target = officeCode.trim();
+        for (Map<String, Object> office : offices) {
+            if (target.equalsIgnoreCase(value(office, "officeCode").trim())) {
+                return office;
+            }
+        }
+        return null;
+    }
+
+    /** Loads all employees assigned to the selected office. */
+    private List<Map<String, Object>> fetchEmployeesByOffice(Map<String, Object> office) {
+        String targetCode = value(office, "officeCode").trim();
+        String targetCity = value(office, "city").trim();
+        List<Map<String, Object>> allEmployees = fetchAllEmployees();
+        if (allEmployees.isEmpty() && office.get("employees") instanceof List<?> embedded) {
+            return castMapList(embedded);
+        }
+        List<Map<String, Object>> matched = new ArrayList<>();
+        for (Map<String, Object> employee : allEmployees) {
+            if (belongsToOffice(employee, targetCode, targetCity)) {
+                matched.add(employee);
+            }
+        }
+        return matched;
+    }
+
+    private boolean belongsToOffice(Map<String, Object> employee, String targetCode, String targetCity) {
+        Map<String, Object> nestedOffice = asMap(employee.get("office"));
+        String empCode = firstNonBlank(value(employee, "officeCode"), value(nestedOffice, "officeCode"));
+        if (!empCode.isEmpty() && !targetCode.isEmpty()) {
+            return empCode.equalsIgnoreCase(targetCode);
+        }
+        String empCity = firstNonBlank(value(employee, "officeCity"), value(nestedOffice, "city"));
+        return !empCity.isEmpty() && !targetCity.isEmpty() && empCity.equalsIgnoreCase(targetCity);
+    }
+
+    private List<Map<String, Object>> fetchAllEmployees() {
+        List<Map<String, Object>> collected = new ArrayList<>();
+        final int pageSize = 200;
+        for (int page = 0; page < 20; page++) {
+            try {
+                Object response = restClient.get()
+                        .uri("/api/v1/employees/get-all?page={page}&size={size}", page, pageSize)
+                        .accept(MediaType.APPLICATION_JSON)
+                        .retrieve()
+                        .body(Object.class);
+                List<Map<String, Object>> batch = extractEmployeeList(response);
+                if (batch.isEmpty()) {
+                    break;
+                }
+                collected.addAll(batch);
+                int totalPages = extractTotalPages(response);
+                if ((totalPages > 0 && page + 1 >= totalPages) || (totalPages <= 0 && batch.size() < pageSize)) {
+                    break;
+                }
+            } catch (Exception ex) {
+                break;
+            }
+        }
+        return collected;
+    }
+
+    private List<Map<String, Object>> extractEmployeeList(Object response) {
+        if (response instanceof List<?> list) {
+            return castMapList(list);
+        }
+        Map<String, Object> map = asMap(response);
+        Object content = map.get("content");
+        if (content instanceof List<?> list) {
+            return castMapList(list);
+        }
+        Object data = map.get("data");
+        return data instanceof List<?> list ? castMapList(list) : List.of();
+    }
+
+    private int extractTotalPages(Object response) {
+        Map<String, Object> map = asMap(response);
+        Map<String, Object> pageMeta = asMap(map.get("page"));
+        Object raw = pageMeta.get("totalPages") != null ? pageMeta.get("totalPages") : map.get("totalPages");
+        return raw instanceof Number num ? num.intValue() : -1;
+    }
+
+    private List<Map<String, Object>> castMapList(List<?> items) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Object item : items) {
+            Map<String, Object> row = asMap(item);
+            if (!row.isEmpty()) {
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
+
+    private Map<String, Object> asMap(Object raw) {
+        if (!(raw instanceof Map<?, ?> map)) {
+            return Map.of();
+        }
+        Map<String, Object> copy = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            if (entry.getKey() != null) {
+                copy.put(entry.getKey().toString(), entry.getValue());
+            }
+        }
+        return copy;
+    }
+
+    private String firstNonBlank(String primary, String fallback) {
+        if (!primary.trim().isEmpty()) {
+            return primary.trim();
+        }
+        return fallback.trim();
+    }
+
     private String value(Map<String, Object> map, String key) {
+        if (map == null || map.isEmpty()) {
+            return "";
+        }
         Object value = map.get(key);
         return value == null ? "" : value.toString();
     }
