@@ -1,12 +1,14 @@
+const API_BASE_URL = "/api/customers";
+const EMPLOYEE_API_URL = "/api/v1/employees";
 
-const API_BASE_URL = "http://localhost:5000/api/customers";
+// Get customer number safely from the current URL (handles trailing slash)
+const customerNumber = window.location.pathname.split("/").filter(Boolean).pop() || "";
 
-// Get customer number from the current URL
-const customerNumber = window.location.pathname.split("/").pop();
-
-// HTML special characters safely display
 function escapeHtml(value) {
-    return String(value ?? "—").replace(/[&<>"']/g, function (character) {
+    if (value === null || value === undefined || String(value).trim() === "") {
+        return "—";
+    }
+    return String(value).replace(/[&<>"']/g, function (character) {
         const characters = {
             "&": "&amp;",
             "<": "&lt;",
@@ -14,37 +16,59 @@ function escapeHtml(value) {
             '"': "&quot;",
             "'": "&#39;"
         };
-
         return characters[character];
     });
 }
 
-// Display a value safely
 function displayValue(value) {
     return escapeHtml(value);
 }
 
-// Format currency values
 function formatAmount(value) {
-    if (value === null || value === undefined) {
+    if (value === null || value === undefined || String(value).trim() === "") {
         return "—";
     }
-
-    return Number(value).toLocaleString("en-IN", {
+    const num = Number(value);
+    if (!Number.isFinite(num)) {
+        return "—";
+    }
+    return num.toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
 }
 
-// Display customer information
-function displayCustomer(customer) {
+function unwrapCustomerPayload(payload) {
+    let root = Array.isArray(payload) ? payload[0] : payload;
+    if (root && typeof root === "object" && root.data && typeof root.data === "object" && !Array.isArray(root.data)) {
+        root = root.data;
+    }
+    if (!root || typeof root !== "object") {
+        return { customer: null, salesRep: null, orders: [], payments: [] };
+    }
 
+    const wrappedCustomer = root.customer || root.customerDetails || root.customerInfo;
+    const customer = (wrappedCustomer && typeof wrappedCustomer === "object")
+        ? wrappedCustomer
+        : ((root.customerNumber != null || root.customerName != null || root.id != null) ? root : null);
+
+    const salesRep = root.salesRepresentative || root.salesRep || root.employee
+        || (customer && (customer.salesRepresentative || customer.salesRep || customer.employee))
+        || null;
+
+    const orders = root.orders || root.orderHistory || (customer && customer.orders) || [];
+    const payments = root.payments || root.paymentHistory || (customer && customer.payments) || [];
+
+    return { customer, salesRep, orders, payments };
+}
+
+function displayCustomer(customer) {
     if (!customer) {
         throw new Error("Customer data is empty.");
     }
 
     document.getElementById("customerNumber").textContent =
-        displayValue(customer.customerNumber);
+        displayValue(customer.customerNumber ?? customer.id);
 
     document.getElementById("customerName").textContent =
         displayValue(customer.customerName);
@@ -77,20 +101,14 @@ function displayCustomer(customer) {
         displayValue(customer.country);
 
     document.getElementById("creditLimit").textContent =
-        customer.creditLimit == null
-            ? "—"
-            : formatAmount(customer.creditLimit);
+        formatAmount(customer.creditLimit);
 }
 
-// Display assigned sales representative
 function displaySalesRepresentative(salesRepresentative) {
-
-    const container =
-        document.getElementById("salesRepresentativeContent");
+    const container = document.getElementById("salesRepresentativeContent");
 
     if (!salesRepresentative) {
-        container.innerHTML =
-            "<p>No sales representative assigned.</p>";
+        container.innerHTML = "<p>No sales representative assigned.</p>";
         return;
     }
 
@@ -124,25 +142,22 @@ function displaySalesRepresentative(salesRepresentative) {
     `;
 }
 
-// Display customer orders and purchased products
 function displayOrders(orders) {
-
     const container = document.getElementById("customerOrders");
 
-    if (!orders || orders.length === 0) {
+    if (!Array.isArray(orders) || orders.length === 0) {
         container.innerHTML = "<p>No orders found.</p>";
         return;
     }
 
     container.innerHTML = orders.map(order => {
-
-        const products = order.products || [];
+        const products = order.products || order.items || order.orderDetails || [];
 
         const productRows = products.length > 0
             ? products.map(product => `
                 <tr>
-                    <td>${displayValue(product.productCode)}</td>
-                    <td>${displayValue(product.productName)}</td>
+                    <td>${displayValue(product.productCode ?? product.id?.productCode)}</td>
+                    <td>${displayValue(product.productName ?? product.product?.productName)}</td>
                     <td>${displayValue(product.quantityOrdered)}</td>
                     <td>${formatAmount(product.priceEach)}</td>
                     <td>${displayValue(product.orderLineNumber)}</td>
@@ -152,7 +167,6 @@ function displayOrders(orders) {
 
         return `
             <div class="customer-order-card">
-
                 <h4>Order #${displayValue(order.orderNumber)}</h4>
 
                 <div class="customer-detail-grid">
@@ -201,19 +215,15 @@ function displayOrders(orders) {
                         </tbody>
                     </table>
                 </div>
-
             </div>
         `;
-
     }).join("");
 }
 
-// Display payment history
 function displayPayments(payments) {
-
     const container = document.getElementById("customerPayments");
 
-    if (!payments || payments.length === 0) {
+    if (!Array.isArray(payments) || payments.length === 0) {
         container.innerHTML = `
             <tr>
                 <td colspan="3" class="customer-message">
@@ -226,64 +236,93 @@ function displayPayments(payments) {
 
     container.innerHTML = payments.map(payment => `
         <tr>
-            <td>${displayValue(payment.checkNumber)}</td>
+            <td>${displayValue(payment.checkNumber ?? payment.id?.checkNumber)}</td>
             <td>${displayValue(payment.paymentDate)}</td>
             <td>${formatAmount(payment.amount)}</td>
         </tr>
     `).join("");
 }
 
-// Fetch customer details from backend
+async function fetchJsonIfOk(url) {
+    const response = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!response.ok) {
+        return { ok: false, status: response.status, data: null };
+    }
+    return { ok: true, status: response.status, data: await response.json() };
+}
+
+async function loadSalesRepFallback(salesRepEmployeeNumber) {
+    if (salesRepEmployeeNumber === null || salesRepEmployeeNumber === undefined || String(salesRepEmployeeNumber).trim() === "") {
+        return null;
+    }
+    try {
+        const res = await fetchJsonIfOk(`${EMPLOYEE_API_URL}/${encodeURIComponent(salesRepEmployeeNumber)}`);
+        if (!res.ok || !res.data) {
+            return null;
+        }
+        return (res.data.data && typeof res.data.data === "object") ? res.data.data : res.data;
+    } catch (ignored) {
+        return null;
+    }
+}
+
 async function loadCustomerDetails() {
-
-    const message =
-        document.getElementById("customerDetailsMessage");
-
-    const content =
-        document.getElementById("customerDetailsContent");
+    const message = document.getElementById("customerDetailsMessage");
+    const content = document.getElementById("customerDetailsContent");
 
     if (!/^\d+$/.test(customerNumber)) {
         message.textContent = "Invalid customer number.";
+        content.hidden = true;
         return;
     }
 
     try {
+        const endpoints = [
+            `${API_BASE_URL}/${encodeURIComponent(customerNumber)}/details`,
+            `${API_BASE_URL}/search/${encodeURIComponent(customerNumber)}`,
+            `${API_BASE_URL}/${encodeURIComponent(customerNumber)}`
+        ];
 
-        const response = await fetch(
-            `${API_BASE_URL}/${customerNumber}/details`
-        );
+        let parsed = null;
+        let lastStatus = 404;
 
-        if (!response.ok) {
+        for (const url of endpoints) {
+            const result = await fetchJsonIfOk(url);
+            lastStatus = result.status;
+            if (result.ok && result.data) {
+                const candidate = unwrapCustomerPayload(result.data);
+                if (candidate.customer) {
+                    parsed = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (!parsed || !parsed.customer) {
             throw new Error(
-                response.status === 404
+                lastStatus === 404
                     ? "Customer not found."
-                    : `Unable to load customer details. Status: ${response.status}`
+                    : `Unable to load customer details. Status: ${lastStatus}`
             );
         }
 
-        const data = await response.json();
+        let salesRep = parsed.salesRep;
+        if (!salesRep && parsed.customer.salesRepEmployeeNumber != null) {
+            salesRep = await loadSalesRepFallback(parsed.customer.salesRepEmployeeNumber);
+        }
 
-        console.log("Customer API Response:", data);
-
-        // Backend returns Customer object directly
-        displayCustomer(data);
-
-        // Current backend API does not return these sections
-        displaySalesRepresentative(null);
-        displayOrders([]);
-        displayPayments([]);
+        displayCustomer(parsed.customer);
+        displaySalesRepresentative(salesRep);
+        displayOrders(parsed.orders);
+        displayPayments(parsed.payments);
 
         message.hidden = true;
         content.hidden = false;
-
     } catch (error) {
-
         message.textContent = error.message;
         content.hidden = true;
-
         console.error("Customer Details Error:", error);
     }
 }
 
-// Load details when page opens
 document.addEventListener("DOMContentLoaded", loadCustomerDetails);

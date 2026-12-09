@@ -157,6 +157,10 @@
 
 /* Loading and Error Message */
 
+[hidden] {
+    display: none !important;
+}
+
 #customerDetailsMessage {
     padding: 20px;
     text-align: center;
