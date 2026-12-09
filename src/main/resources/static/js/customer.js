@@ -92,12 +92,15 @@ function displayCustomers() {
 
     const currentCustomers = customers.slice(startIndex, endIndex);
 
-    currentCustomers.forEach(customer => {
+    currentCustomers.forEach((customer, index) => {
 
         const row = document.createElement("tr");
 
+        // Serial number continues across pages
+        const serialNumber = startIndex + index + 1;
+
         row.innerHTML = `
-            <td>${escapeHTML(customer.customerNumber)}</td>
+            <td>${serialNumber}</td>
 
             <td>${escapeHTML(customer.customerName)}</td>
 
@@ -310,6 +313,7 @@ customerTableBody.addEventListener("click", event => {
         return;
     }
 
+    // Actual database primary key is used internally
     const customerNumber = button.dataset.customerNumber;
 
     const action = button.dataset.action;
