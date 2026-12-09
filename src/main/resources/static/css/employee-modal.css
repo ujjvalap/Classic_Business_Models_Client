@@ -15,6 +15,10 @@
     z-index: 1000;
 }
 
+.modal-backdrop.is-hidden {
+    display: none !important;
+}
+
 /* Fullscreen click-away link behind the modal dialog (zero JS) */
 .modal-backdrop-close {
     position: fixed;

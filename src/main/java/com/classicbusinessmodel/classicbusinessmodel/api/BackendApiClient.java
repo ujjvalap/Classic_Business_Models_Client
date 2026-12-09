@@ -1,24 +1,30 @@
 package com.classicbusinessmodel.classicbusinessmodel.api;
-
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.StringJoiner;
+
 
 /**
- * Single centralized gateway knowing the backend base URL and calling backend APIs server-side.
+ * Single lightweight API gateway for all frontend modules (Employees, Orders, Products, Categories, etc.).
+ * Provides {@link #restClient()} for Java services and forwards every browser {@code /api/**} call to backend.
  */
-@Component
+@RestController
 public class BackendApiClient {
 
     private final RestClient restClient;
@@ -26,7 +32,7 @@ public class BackendApiClient {
 
     @Autowired
     public BackendApiClient(@Value("${app.backend.url:http://localhost:5000}") String backendUrl) {
-        this(backendUrl, defaultClientBuilder());
+        this(backendUrl, defaultBuilder());
     }
 
     public BackendApiClient(String backendUrl, RestClient.Builder builder) {
@@ -34,8 +40,8 @@ public class BackendApiClient {
         this.restClient = builder.baseUrl(this.backendUrl).build();
     }
 
-    private static RestClient.Builder defaultClientBuilder() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+    private static RestClient.Builder defaultBuilder() {
+        var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(10));
         return RestClient.builder().requestFactory(factory);
@@ -45,59 +51,44 @@ public class BackendApiClient {
         return restClient;
     }
 
-    public String getBackendUrl() {
-        return backendUrl;
-    }
-
-    /**
-     * Forwards same-origin /api/** calls from the UI to the backend server without triggering browser CORS.
-     */
-    public ResponseEntity<byte[]> forward(
-            HttpMethod method,
-            String requestPath,
-            String queryString,
-            String acceptHeader,
-            MediaType contentType,
-            byte[] requestBody) {
-
-        String normalizedPath = (requestPath != null && requestPath.startsWith("/"))
-                ? requestPath
-                : "/" + (requestPath == null ? "" : requestPath);
-        String rawTarget = backendUrl + normalizedPath
-                + (queryString != null && !queryString.isBlank() ? "?" + queryString : "");
-        URI targetUri = URI.create(rawTarget.replace(" ", "%20"));
-
+    /** Forwards any /api/** call from frontend HTML/JS to the backend server without browser CORS. */
+    @RequestMapping("/api/**")
+    public ResponseEntity<byte[]> proxyApi(HttpServletRequest req, @RequestBody(required = false) byte[] body) {
         try {
-            RestClient.RequestBodySpec spec = restClient.method(method).uri(targetUri);
-            if (acceptHeader != null && !acceptHeader.isBlank()) {
-                spec.header(HttpHeaders.ACCEPT, acceptHeader);
-            } else {
-                spec.accept(MediaType.APPLICATION_JSON);
+            var spec = restClient.method(HttpMethod.valueOf(req.getMethod())).uri(buildTargetUri(req));
+            if (req.getContentType() != null && !req.getContentType().isBlank()) {
+                spec.contentType(MediaType.parseMediaType(req.getContentType()));
             }
-            if (contentType != null) {
-                spec.contentType(contentType);
+            if (body != null && body.length > 0) {
+                spec.body(body);
             }
-            if (requestBody != null && requestBody.length > 0) {
-                spec.body(requestBody);
-            }
-
-            return spec.exchange((req, res) -> {
-                byte[] responseBody = res.getBody().readAllBytes();
-                HttpHeaders outHeaders = new HttpHeaders();
-                if (res.getHeaders().getContentType() != null) {
-                    outHeaders.setContentType(res.getHeaders().getContentType());
-                }
-                return ResponseEntity.status(res.getStatusCode())
-                        .headers(outHeaders)
-                        .body(responseBody);
-            });
+            return spec.exchange((r, res) -> ResponseEntity.status(res.getStatusCode())
+                    .contentType(res.getHeaders().getContentType() != null ? res.getHeaders().getContentType() : MediaType.APPLICATION_JSON)
+                    .body(res.getBody().readAllBytes()));
         } catch (Exception ex) {
-            byte[] errorPayload = ("{\"message\":\"Could not reach backend at "
-                    + backendUrl.replace("\"", "") + ".\"}")
-                    .getBytes(StandardCharsets.UTF_8);
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(errorPayload);
+                    .body(("{\"message\":\"Could not reach backend at " + backendUrl.replace("\"", "") + ".\"}").getBytes(StandardCharsets.UTF_8));
         }
+    }
+
+    private URI buildTargetUri(HttpServletRequest req) {
+        String path = req.getRequestURI();
+        String ctx = req.getContextPath();
+        if (ctx != null && !ctx.isEmpty() && path.startsWith(ctx)) {
+            path = path.substring(ctx.length());
+        }
+        String query = req.getQueryString();
+        if ((query == null || query.isBlank()) && !req.getParameterMap().isEmpty()) {
+            var joiner = new StringJoiner("&");
+            req.getParameterMap().forEach((k, vals) -> {
+                for (String v : vals) {
+                    joiner.add(URLEncoder.encode(k, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(v == null ? "" : v, StandardCharsets.UTF_8));
+                }
+            });
+            query = joiner.toString();
+        }
+        String raw = backendUrl + path + (query != null && !query.isBlank() ? "?" + query : "");
+        return URI.create(raw.replace(" ", "%20"));
     }
 }

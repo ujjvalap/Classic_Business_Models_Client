@@ -204,6 +204,10 @@ select {
     backdrop-filter: blur(2px);
 }
 
+.toast-container.is-hidden {
+    display: none !important;
+}
+
 .toast-backdrop-close {
     position: fixed;
     inset: 0;

@@ -25,31 +25,13 @@
 <body>
 
 <!-- SCREEN-CENTERED ALERT NOTIFICATION -->
-<div th:if="${statusMessage != null}"
-     class="toast-container"
-     role="alert"
-     aria-live="polite">
-    <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
-       class="toast-backdrop-close"
-       aria-label="Close notification"></a>
-
-    <div class="toast-card"
-         th:classappend="${toastType != null ? ' ' + toastType : ' info'}">
-        <span class="toast-icon">
-            <i th:if="${toastType == 'success'}" class="fa-solid fa-circle-check"></i>
-            <i th:if="${toastType != 'success'}" class="fa-solid fa-pen-to-square"></i>
-        </span>
-        <div class="toast-title"
-             th:text="${toastType == 'success' ? 'Added Successfully' : 'Notification'}">
-            Notification
-        </div>
-        <div class="toast-message" th:text="${statusMessage}">
-            Employee updated successfully!
-        </div>
-        <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
-           class="toast-ok-btn">
-            OK
-        </a>
+<div id="statusToast" class="toast-container is-hidden" role="alert" aria-live="polite">
+    <a id="toastBackdropClose" href="#" class="toast-backdrop-close" aria-label="Close notification"></a>
+    <div id="toastCard" class="toast-card info">
+        <span class="toast-icon"><i id="toastIcon" class="fa-solid fa-pen-to-square"></i></span>
+        <div id="toastTitle" class="toast-title">Notification</div>
+        <div id="toastMessage" class="toast-message"></div>
+        <a id="toastOkBtn" href="#" class="toast-ok-btn">OK</a>
     </div>
 </div>
 
@@ -64,9 +46,7 @@
 
             <div class="section-header">
                 <div class="header-title-wrap">
-                    <div class="header-icon">
-                        <i class="fa-solid fa-users"></i>
-                    </div>
+                    <div class="header-icon"><i class="fa-solid fa-users"></i></div>
                     <div>
                         <h1>Employees</h1>
                         <p>View and manage all employees</p>
@@ -86,10 +66,7 @@
                                th:value="${search}"
                                placeholder="Search employees by keyword..."
                                autocomplete="off">
-                        <button type="submit"
-                                class="search-submit-btn"
-                                title="Search"
-                                aria-label="Search">
+                        <button type="submit" class="search-submit-btn" title="Search" aria-label="Search">
                             <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
@@ -98,19 +75,11 @@
                 <div class="toolbar-actions">
                     <div class="row-stepper" aria-label="Rows per page control">
                         <span class="row-stepper-label">Rows:</span>
-                        <button type="button"
-                                id="decreaseRowsBtn"
-                                class="stepper-btn"
-                                title="Decrease rows"
-                                aria-label="Decrease rows">
+                        <button type="button" id="decreaseRowsBtn" class="stepper-btn" title="Decrease rows" aria-label="Decrease rows">
                             <i class="fa-solid fa-minus"></i>
                         </button>
                         <span id="currentRowSize" class="stepper-value" th:text="${size}">5</span>
-                        <button type="button"
-                                id="increaseRowsBtn"
-                                class="stepper-btn"
-                                title="Increase rows"
-                                aria-label="Increase rows">
+                        <button type="button" id="increaseRowsBtn" class="stepper-btn" title="Increase rows" aria-label="Increase rows">
                             <i class="fa-solid fa-plus"></i>
                         </button>
                     </div>
@@ -124,7 +93,7 @@
                 </div>
             </div>
 
-            <div id="employeeResults">
+            <div id="employeeResults" th:attr="data-initial-page=${page}">
                 <!-- EMPLOYEE TABLE -->
                 <div class="table-container">
                     <table>
@@ -139,79 +108,12 @@
                         </tr>
                         </thead>
 
-                        <tbody>
-                        <tr th:each="emp : ${employeeList}">
-                            <td>
-                                <span class="emp-badge" th:text="${'#' + emp['employeeNumber']}">#1002</span>
-                            </td>
-                            <td class="emp-name" th:text="${emp['firstName']}">Gerard</td>
-                            <td class="emp-name" th:text="${emp['lastName']}">Bond</td>
-                            <td>
-                                <span class="job-tag" th:text="${emp['jobTitle']}">Sales Manager</span>
-                            </td>
-                            <td>
-                                <span class="office-cell">
-                                    <i class="fa-solid fa-location-dot office-pin"></i>
-                                    <span th:text="${emp['officeCity']}">New York</span>
-                                </span>
-                            </td>
-                            <td class="actions-col">
-                                <div class="actions">
-                                    <a th:href="@{/employees/view/{id}(id=${emp['employeeNumber']})}"
-                                       class="action-pill action-pill-view"
-                                       title="View Employee"
-                                       aria-label="View Employee">
-                                        <i class="fa-solid fa-id-card"></i>
-                                        <span>View</span>
-                                    </a>
-
-                                    <a th:href="@{/employees(modal='edit', editId=${emp['employeeNumber']}, search=${search}, page=${page}, size=${size})}"
-                                       class="action-pill action-pill-edit"
-                                       title="Edit Employee"
-                                       aria-label="Edit Employee">
-                                        <i class="fa-solid fa-user-pen"></i>
-                                        <span>Edit</span>
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-
-                        <tr th:if="${#lists.isEmpty(employeeList)}">
-                            <td colspan="6"
-                                class="empty-message"
-                                th:text="${backendError != null ? backendError : 'No employees found.'}">
-                                No employees found.
-                            </td>
+                        <tbody id="employeeTableBody">
+                        <tr>
+                            <td colspan="6" class="empty-message">Loading employees...</td>
                         </tr>
                         </tbody>
                     </table>
-                </div>
-
-                <!-- PAGINATION -->
-                <div class="pagination-wrap" th:if="${totalPages > 1}">
-                    <div class="pagination">
-                        <a class="page-btn"
-                           th:if="${page > 0}"
-                           th:href="@{/employees(search=${search}, page=${page - 1}, size=${size})}">
-                            <i class="fa-solid fa-chevron-left"></i>
-                            <span>Previous</span>
-                        </a>
-
-                        <a th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
-                           th:href="@{/employees(search=${search}, page=${i}, size=${size})}"
-                           th:text="${i + 1}"
-                           class="page-btn"
-                           th:classappend="${i == page} ? 'active' : ''">
-                            1
-                        </a>
-
-                        <a class="page-btn"
-                           th:if="${page + 1 < totalPages}"
-                           th:href="@{/employees(search=${search}, page=${page + 1}, size=${size})}">
-                            <span>Next</span>
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </a>
-                    </div>
                 </div>
             </div>
 
@@ -220,406 +122,444 @@
 
 </div>
 
-<!-- UNIFIED ADD / UPDATE POPUP MODAL (User Input Fields + Click-to-Show DB Suggestions) -->
-<div th:if="${modalMode != null}" class="modal-backdrop">
-    <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
-       class="modal-backdrop-close"
-       aria-label="Close popup"></a>
+<!-- UNIFIED ADD / UPDATE POPUP MODAL -->
+<div id="employeeModal"
+     class="modal-backdrop is-hidden"
+     th:attr="data-initial-modal=${modalMode}, data-initial-edit-id=${editId}">
+    <a id="modalBackdropClose" href="#" class="modal-backdrop-close" aria-label="Close popup"></a>
 
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-header">
             <div class="header-title-wrap">
-                <div class="header-icon">
-                    <i th:class="${isEdit ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-user-plus'}"></i>
-                </div>
+                <div class="header-icon"><i id="modalHeaderIcon" class="fa-solid fa-user-plus"></i></div>
                 <div>
-                    <h2 id="modalTitle" th:text="${isEdit ? 'Update Employee' : 'Add Employee'}">Add Employee</h2>
-                    <p th:text="${isEdit ? 'Modify the existing employee information' : 'Create a new employee record'}">
-                        Create a new employee record
-                    </p>
+                    <h2 id="modalTitle">Add Employee</h2>
+                    <p id="modalSubtitle">Create a new employee record</p>
                 </div>
             </div>
-
-            <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
-               class="modal-close"
-               aria-label="Close modal">
+            <a id="modalCloseBtn" href="#" class="modal-close" aria-label="Close modal">
                 <i class="fa-solid fa-xmark"></i>
             </a>
         </div>
 
-        <form th:action="@{/employees/save}"
-              method="post"
-              class="employee-form">
-            <input type="hidden" name="employeeNumber" th:value="${employee['employeeNumber']}">
-            <input type="hidden" name="search" th:value="${search}">
-            <input type="hidden" name="page" th:value="${page}">
-            <input type="hidden" name="size" th:value="${size}">
+        <form id="employeeForm" class="employee-form">
+            <input id="formEmployeeNumber" type="hidden" name="employeeNumber">
 
             <div class="form-grid">
                 <div class="form-group">
                     <label for="formFirstName">First Name <span class="required-star">*</span></label>
-                    <input id="formFirstName"
-                           type="text"
-                           name="firstName"
-                           th:value="${employee['firstName']}"
-                           placeholder="Enter first name"
-                           required>
+                    <input id="formFirstName" type="text" name="firstName" placeholder="Enter first name" required>
                 </div>
 
                 <div class="form-group">
                     <label for="formJobTitle">Job Title <span class="required-star">*</span></label>
                     <div class="input-suggest-wrap">
-                        <input id="formJobTitle"
-                               type="text"
-                               name="jobTitle"
-                               th:value="${employee['jobTitle']}"
-                               placeholder="Click or type job title..."
-                               autocomplete="off"
-                               required>
-                        <div class="input-suggest-menu is-hidden" role="listbox" aria-label="Existing job titles">
-                            <button type="button"
-                                    class="suggest-item"
-                                    th:each="title : ${jobTitles}"
-                                    th:attr="data-value=${title}"
-                                    th:text="${title}">
-                                VP Sales
-                            </button>
-                            <div th:if="${#lists.isEmpty(jobTitles)}" class="suggest-empty">No existing job titles</div>
+                        <input id="formJobTitle" type="text" name="jobTitle" placeholder="Click or type job title..." autocomplete="off" required>
+                        <div id="jobTitleMenu" class="input-suggest-menu is-hidden" role="listbox" aria-label="Existing job titles">
+                            <div class="suggest-empty">Loading job titles...</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="formLastName">Last Name <span class="required-star">*</span></label>
-                    <input id="formLastName"
-                           type="text"
-                           name="lastName"
-                           th:value="${employee['lastName']}"
-                           placeholder="Enter last name"
-                           required>
+                    <input id="formLastName" type="text" name="lastName" placeholder="Enter last name" required>
                 </div>
 
                 <div class="form-group">
                     <label for="formOfficeInput">Office <span class="required-star">*</span></label>
                     <div class="input-suggest-wrap">
-                        <input id="formOfficeInput"
-                               type="text"
-                               name="officeInput"
-                               th:value="${employee['officeCity']}"
-                               placeholder="Click or type office city..."
-                               autocomplete="off"
-                               required>
-                        <div class="input-suggest-menu is-hidden" role="listbox" aria-label="Existing offices">
-                            <button type="button"
-                                    class="suggest-item"
-                                    th:each="office : ${offices}"
-                                    th:attr="data-value=${office['city']}"
-                                    th:text="${office['city']}">
-                                San Francisco
-                            </button>
-                            <div th:if="${#lists.isEmpty(offices)}" class="suggest-empty">No offices loaded</div>
+                        <input id="formOfficeInput" type="text" name="officeInput" placeholder="Click or type office city..." autocomplete="off" required>
+                        <div id="officeMenu" class="input-suggest-menu is-hidden" role="listbox" aria-label="Existing offices">
+                            <div class="suggest-empty">Loading offices...</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="formEmail">Email <span class="required-star">*</span></label>
-                    <input id="formEmail"
-                           type="email"
-                           name="email"
-                           th:value="${employee['email']}"
-                           placeholder="Enter email address"
-                           required>
+                    <input id="formEmail" type="email" name="email" placeholder="Enter email address" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="formManagerInput">
-                        Reports To
-                        <span th:if="${!isEdit or !#strings.isEmpty(employee['managerName']) or employee['managerNumber'] != null}"
-                              class="required-star">*</span>
-                    </label>
+                    <label for="formManagerInput">Reports To <span id="managerRequiredStar" class="required-star">*</span></label>
                     <div class="input-suggest-wrap">
-                        <input id="formManagerInput"
-                               type="text"
-                               name="managerInput"
-                               th:value="${employee['managerName']}"
-                               th:placeholder="${(isEdit and #strings.isEmpty(employee['managerName']) and employee['managerNumber'] == null) ? 'No Manager (optional)' : 'Click or type manager name...'}"
-                               autocomplete="off"
-                               th:required="${!isEdit or !#strings.isEmpty(employee['managerName']) or employee['managerNumber'] != null}">
-                        <div class="input-suggest-menu is-hidden" role="listbox" aria-label="Existing managers">
-                            <button type="button"
-                                    class="suggest-item"
-                                    th:each="manager : ${managers}"
-                                    th:attr="data-value=${manager['displayName']}"
-                                    th:text="${manager['displayName']}">
-                                Diane Murphy
-                            </button>
-                            <div th:if="${#lists.isEmpty(managers)}" class="suggest-empty">No managers loaded</div>
+                        <input id="formManagerInput" type="text" name="managerInput" placeholder="Click or type manager name..." autocomplete="off" required>
+                        <div id="managerMenu" class="input-suggest-menu is-hidden" role="listbox" aria-label="Existing managers">
+                            <div class="suggest-empty">Loading managers...</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="formExtension">Extension <span class="required-star">*</span></label>
-                    <input id="formExtension"
-                           type="text"
-                           name="extension"
-                           th:value="${employee['extension']}"
-                           placeholder="Enter extension (e.g., x5404)"
-                           required>
+                    <input id="formExtension" type="text" name="extension" placeholder="Enter extension (e.g., x5404)" required>
                 </div>
             </div>
 
             <div class="form-actions">
-                <a th:href="@{/employees(search=${search}, page=${page}, size=${size})}"
-                   class="btn btn-secondary">
-                    Cancel
-                </a>
-
-                <button type="submit" class="btn btn-primary">
+                <a id="modalCancelBtn" href="#" class="btn btn-secondary">Cancel</a>
+                <button id="modalSubmitBtn" type="submit" class="btn btn-primary">
                     <i class="fa-regular fa-floppy-disk"></i>
-                    <span th:text="${isEdit ? 'Update' : 'Save'}">Save</span>
+                    <span id="modalSubmitLabel">Save</span>
                 </button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Inline JavaScript strictly inside HTML: Auto-Search, Row Increase/Decrease & Input DB Suggestions -->
+<!-- Inline JavaScript inside HTML: Simple Employee API Calls -->
 <script th:inline="none">
 (function () {
-    const searchForm = document.querySelector(".search-form");
-    const searchInput = document.getElementById("employeeSearchInput");
-    const searchSizeInput = document.getElementById("searchSizeInput");
-    const resultsBox = document.getElementById("employeeResults");
-    const addBtn = document.getElementById("addEmployeeBtn");
-    const decreaseRowsBtn = document.getElementById("decreaseRowsBtn");
-    const increaseRowsBtn = document.getElementById("increaseRowsBtn");
-    const currentRowSizeLabel = document.getElementById("currentRowSize");
+    const EMP_API = {
+        list:     (page, size, keyword) => "/api/v1/employees/get-all?page=" + Math.max(0, page) + "&size=" + Math.max(1, size) + (keyword ? "&keyword=" + encodeURIComponent(keyword.trim()) : ""),
+        byId:     (id) => "/api/v1/employees/" + encodeURIComponent(id),
+        add:      ()   => "/api/v1/employees/add",
+        update:   (id) => "/api/v1/employees/" + encodeURIComponent(id),
+        managers: ()   => "/api/v1/employees/managers",
+        offices:  ()   => "/api/offices"
+    };
 
+    const $ = (id) => document.getElementById(id);
+    const resultsBox = $("employeeResults"), searchInput = $("employeeSearchInput"), searchSizeInput = $("searchSizeInput");
+    const addBtn = $("addEmployeeBtn"), decBtn = $("decreaseRowsBtn"), incBtn = $("increaseRowsBtn"), sizeLabel = $("currentRowSize");
+    const modal = $("employeeModal"), form = $("employeeForm"), toast = $("statusToast");
+    const urlParams = new URLSearchParams(window.location.search);
+
+    let currentPage = Math.max(0, parseInt(urlParams.get("page") || (resultsBox && resultsBox.getAttribute("data-initial-page")) || "0", 10) || 0);
     let currentSize = parseInt((searchSizeInput && searchSizeInput.value) || "5", 10) || 5;
     let currentQuery = searchInput ? searchInput.value.trim() : "";
-    let debounceTimer = null;
-    let activeController = null;
+    let debounceTimer = null, activeController = null, saving = false, offices = [], managers = [];
 
-    function updateSizeControls() {
-        if (currentRowSizeLabel) {
-            currentRowSizeLabel.textContent = String(currentSize);
+    const el = (tag, cls, text) => {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text != null) node.textContent = text;
+        return node;
+    };
+
+    const unwrapList = (p) => Array.isArray(p) ? p : (p && (p.content || p.data)) || [];
+
+    const employeeName = (r) => {
+        const full = ((r.firstName || "") + " " + (r.lastName || "")).trim();
+        return full || (r.managerName || r.fullName || r.name || "Employee").trim();
+    };
+
+    async function apiCall(url, options) {
+        const res = await fetch(url, Object.assign({ headers: Object.assign({ Accept: "application/json" }, (options && options.headers) || {}) }, options));
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+        if (!res.ok) {
+            const msg = (data && data.errors && Object.values(data.errors).filter(Boolean).length)
+                ? "Validation failed: " + Object.values(data.errors).filter(Boolean).join(", ")
+                : (data && data.message) || (typeof data === "string" && data.trim() && !data.trim().startsWith("<") ? data.trim().slice(0, 200) : "Error (" + res.status + ")");
+            throw new Error(msg);
         }
-        if (searchSizeInput) {
-            searchSizeInput.value = String(currentSize);
-        }
-        if (decreaseRowsBtn) {
-            decreaseRowsBtn.disabled = currentSize <= 1;
-        }
-        if (increaseRowsBtn) {
-            increaseRowsBtn.disabled = currentSize >= 50;
-        }
+        return data;
     }
 
-    function syncAddLink(query) {
-        if (!addBtn) {
-            return;
-        }
-        const url = new URL(addBtn.href, window.location.origin);
-        url.searchParams.set("search", query);
-        url.searchParams.set("page", "0");
-        url.searchParams.set("size", String(currentSize));
-        addBtn.href = url.pathname + url.search;
+    async function getOffices() {
+        if (!offices.length) offices = unwrapList(await apiCall(EMP_API.offices()).catch(() => []));
+        return offices;
     }
 
+    async function getManagers() {
+        if (!managers.length) {
+            let list = unwrapList(await apiCall(EMP_API.managers()).catch(() => []));
+            if (!list.length) list = unwrapList(await apiCall(EMP_API.list(0, 50, "")).catch(() => ({})));
+            managers = list.map((r) => {
+                const id = r.employeeNumber ?? r.managerNumber ?? r.id;
+                return id != null ? { employeeNumber: Number(id), displayName: employeeName(r) } : null;
+            }).filter(Boolean);
+        }
+        return managers;
+    }
+
+    const pageUrl = (q, p) => {
+        const ps = new URLSearchParams();
+        if (q && q.trim()) ps.set("search", q.trim());
+        ps.set("page", String(Math.max(0, p)));
+        ps.set("size", String(currentSize));
+        return "/employees?" + ps.toString();
+    };
+
+    function syncControls() {
+        sizeLabel.textContent = String(currentSize);
+        searchSizeInput.value = String(currentSize);
+        decBtn.disabled = currentSize <= 1;
+        incBtn.disabled = currentSize >= 50;
+        const u = new URL(addBtn.href, window.location.origin);
+        u.searchParams.set("search", currentQuery);
+        u.searchParams.set("page", String(currentPage));
+        u.searchParams.set("size", String(currentSize));
+        addBtn.href = u.pathname + u.search;
+    }
+
+    // 1. Load, Search, Rows Stepper & Pagination
     async function fetchAndSwapEmployees(query, page) {
-        currentQuery = query.trim();
-
-        if (activeController) {
-            activeController.abort();
-        }
-        const controller = new AbortController();
-        activeController = controller;
-
-        const params = new URLSearchParams();
-        if (currentQuery.length > 0) {
-            params.set("search", currentQuery);
-        }
-        params.set("page", String(Math.max(0, page)));
-        params.set("size", String(currentSize));
-
-        const targetUrl = "/employees?" + params.toString();
-        if (resultsBox) {
-            resultsBox.classList.add("is-loading");
-        }
+        currentQuery = (query || "").trim();
+        const targetPage = Math.max(0, page || 0);
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+        resultsBox.classList.add("is-loading");
 
         try {
-            const response = await fetch(targetUrl, {
-                method: "GET",
-                signal: controller.signal
-            });
-            if (!response.ok || activeController !== controller) {
-                return;
-            }
-            const html = await response.text();
-            const doc = new DOMParser().parseFromString(html, "text/html");
-            const freshResults = doc.getElementById("employeeResults");
-            if (freshResults && resultsBox) {
-                resultsBox.innerHTML = freshResults.innerHTML;
-            }
-            syncAddLink(currentQuery);
-            updateSizeControls();
-            window.history.replaceState(null, "", targetUrl);
+            const payload = await apiCall(EMP_API.list(targetPage, currentSize, currentQuery), { signal: activeController.signal });
+            const rows = Array.isArray(payload && payload.content) ? payload.content.slice(0, currentSize) : [];
+            const meta = (payload && payload.page) || payload || {};
+            currentPage = Math.max(0, Number(meta.number ?? targetPage));
+            renderTable(rows, currentPage, Math.max(1, Number(meta.totalPages || 1)), null);
+            syncControls();
+            window.history.replaceState(null, "", pageUrl(currentQuery, currentPage));
         } catch (err) {
-            if (err.name !== "AbortError") {
-                // Keep existing rows visible on transient error
-            }
+            if (err.name !== "AbortError") renderTable([], 0, 1, err.message);
         } finally {
-            if (activeController === controller && resultsBox) {
-                resultsBox.classList.remove("is-loading");
-            }
+            resultsBox.classList.remove("is-loading");
         }
     }
 
-    // 1. Live Auto-Search & Instant Reset When Text Removed
-    if (searchInput && searchForm) {
-        searchInput.addEventListener("input", function () {
-            const rawValue = searchInput.value;
-            const trimmed = rawValue.trim();
+    function renderTable(rows, page, totalPages, errMsg) {
+        const tbody = $("employeeTableBody");
+        tbody.innerHTML = "";
+        if (!rows.length) {
+            const tr = el("tr"), td = el("td", "empty-message", errMsg || "No employees found.");
+            td.colSpan = 6;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        } else {
+            rows.forEach((emp, index) => {
+                const tr = el("tr"), id = emp.employeeNumber;
+                const displayNo = page * currentSize + index + 1;
+                const c1 = el("td"); c1.appendChild(el("span", "emp-badge", String(displayNo))); tr.appendChild(c1);
+                tr.appendChild(el("td", "emp-name", emp.firstName || ""));
+                tr.appendChild(el("td", "emp-name", emp.lastName || ""));
+                const c4 = el("td"); c4.appendChild(el("span", "job-tag", emp.jobTitle || "")); tr.appendChild(c4);
+                const c5 = el("td"), off = el("span", "office-cell");
+                off.appendChild(el("i", "fa-solid fa-location-dot office-pin"));
+                off.appendChild(el("span", null, emp.officeCity || ""));
+                c5.appendChild(off); tr.appendChild(c5);
 
-            clearTimeout(debounceTimer);
+                const c6 = el("td", "actions-col"), wrap = el("div", "actions");
+                const viewA = el("a", "action-pill action-pill-view");
+                viewA.href = "/employees/view/" + encodeURIComponent(id) + "?empNo=" + displayNo;
+                viewA.appendChild(el("i", "fa-solid fa-id-card"));
+                viewA.appendChild(el("span", null, "View"));
 
-            if (trimmed.length === 0) {
-                const hasSearchParam = new URLSearchParams(window.location.search).has("search");
-                if (currentQuery !== "" || hasSearchParam) {
-                    fetchAndSwapEmployees("", 0);
-                } else {
-                    syncAddLink("");
-                }
-                return;
-            }
+                const editA = el("a", "action-pill action-pill-edit");
+                editA.href = pageUrl(currentQuery, page) + "&modal=edit&editId=" + encodeURIComponent(id);
+                editA.setAttribute("data-edit-id", String(id));
+                editA.appendChild(el("i", "fa-solid fa-user-pen"));
+                editA.appendChild(el("span", null, "Edit"));
 
-            if (trimmed === currentQuery) {
-                return;
-            }
+                wrap.append(viewA, editA); c6.appendChild(wrap); tr.appendChild(c6);
+                tbody.appendChild(tr);
+            });
+        }
 
-            debounceTimer = setTimeout(function () {
-                fetchAndSwapEmployees(rawValue, 0);
-            }, 180);
-        });
-
-        searchForm.addEventListener("submit", function (event) {
-            event.preventDefault();
-            clearTimeout(debounceTimer);
-            fetchAndSwapEmployees(searchInput.value, 0);
-        });
+        let pWrap = $("employeePaginationWrap");
+        if (totalPages <= 1) { if (pWrap) pWrap.remove(); return; }
+        if (!pWrap) { pWrap = el("div", "pagination-wrap"); pWrap.id = "employeePaginationWrap"; resultsBox.appendChild(pWrap); }
+        const nav = el("div", "pagination");
+        const addBtnLink = (p, label, iconCls, iconFirst, active) => {
+            const a = el("a", active ? "page-btn active" : "page-btn");
+            a.href = pageUrl(currentQuery, p);
+            if (!iconCls) { a.textContent = label; return a; }
+            const icon = el("i", iconCls), span = el("span", null, label);
+            if (iconFirst) a.append(icon, span); else a.append(span, icon);
+            return a;
+        };
+        if (page > 0) nav.appendChild(addBtnLink(page - 1, "Previous", "fa-solid fa-chevron-left", true, false));
+        for (let i = 0; i < totalPages; i++) nav.appendChild(addBtnLink(i, String(i + 1), null, false, i === page));
+        if (page + 1 < totalPages) nav.appendChild(addBtnLink(page + 1, "Next", "fa-solid fa-chevron-right", false, false));
+        pWrap.innerHTML = "";
+        pWrap.appendChild(nav);
     }
 
-    // 2. Row Increase / Decrease Stepper Actions
-    if (decreaseRowsBtn) {
-        decreaseRowsBtn.addEventListener("click", function () {
-            if (currentSize > 1) {
-                currentSize -= 1;
-                updateSizeControls();
-                fetchAndSwapEmployees(searchInput ? searchInput.value : currentQuery, 0);
-            }
-        });
+    // 2. Dropdown Suggestions + Add/Edit Modals
+    async function loadSuggestions(excludeId, currentJob) {
+        const [offs, mgrs, jobsRes] = await Promise.all([getOffices(), getManagers(), apiCall(EMP_API.list(0, 100, "")).catch(() => ({}))]);
+        const jobs = unwrapList(jobsRes).map((r) => r.jobTitle).concat(currentJob ? [currentJob] : []);
+        const fillMenu = (menu, vals, empty) => {
+            menu.innerHTML = "";
+            const uniq = Array.from(new Set(vals.map((v) => String(v || "").trim()).filter(Boolean)));
+            if (!uniq.length) { menu.appendChild(el("div", "suggest-empty", empty)); return; }
+            uniq.forEach((v) => {
+                const btn = el("button", "suggest-item", v);
+                btn.type = "button";
+                btn.setAttribute("data-value", v);
+                menu.appendChild(btn);
+            });
+        };
+        fillMenu($("jobTitleMenu"), jobs, "No existing job titles");
+        fillMenu($("officeMenu"), offs.map((o) => o.city), "No offices loaded");
+        fillMenu($("managerMenu"), mgrs.filter((m) => excludeId == null || m.employeeNumber !== Number(excludeId)).map((m) => m.displayName), "No managers loaded");
     }
 
-    if (increaseRowsBtn) {
-        increaseRowsBtn.addEventListener("click", function () {
-            if (currentSize < 50) {
-                currentSize += 1;
-                updateSizeControls();
-                fetchAndSwapEmployees(searchInput ? searchInput.value : currentQuery, 0);
-            }
-        });
+    function toggleModal(open, isEdit, hasManager) {
+        $("modalHeaderIcon").className = isEdit ? "fa-solid fa-pen-to-square" : "fa-solid fa-user-plus";
+        $("modalTitle").textContent = isEdit ? "Update Employee" : "Add Employee";
+        $("modalSubtitle").textContent = isEdit ? "Modify the existing employee information" : "Create a new employee record";
+        $("modalSubmitLabel").textContent = isEdit ? "Update" : "Save";
+        const reqMgr = !isEdit || hasManager;
+        $("formManagerInput").required = reqMgr;
+        $("formManagerInput").placeholder = reqMgr ? "Click or type manager name..." : "No Manager (optional)";
+        $("managerRequiredStar").style.display = reqMgr ? "" : "none";
+        modal.classList.toggle("is-hidden", !open);
+        if (!open) {
+            document.querySelectorAll(".input-suggest-menu").forEach((m) => m.classList.add("is-hidden"));
+            if (new URLSearchParams(window.location.search).has("modal")) window.history.replaceState(null, "", pageUrl(currentQuery, currentPage));
+        }
     }
 
-    // Smooth pagination swap preserving live row count & search
-    if (resultsBox) {
-        resultsBox.addEventListener("click", function (event) {
-            const link = event.target.closest("a.page-btn");
-            if (!link) {
-                return;
-            }
-            event.preventDefault();
-            const linkUrl = new URL(link.href, window.location.origin);
-            const targetPage = Number(linkUrl.searchParams.get("page") || 0);
-            fetchAndSwapEmployees(searchInput ? searchInput.value : currentQuery, targetPage);
-        });
+    function openAddModal() {
+        form.reset();
+        $("formEmployeeNumber").value = "";
+        toggleModal(true, false, true);
+        loadSuggestions(null, null);
     }
 
-    updateSizeControls();
+    async function openEditModal(empId) {
+        try {
+            const raw = await apiCall(EMP_API.byId(empId));
+            const emp = (raw && raw.data) || raw;
+            if (!emp || !Object.keys(emp).length) return showToast("info", "Employee was not found.");
 
-    // 3. Modal Input Fields: Show Existing Database List on Click + Allow Free User Input
-    const suggestWraps = document.querySelectorAll(".input-suggest-wrap");
-
-    function closeAllMenus(exceptMenu) {
-        document.querySelectorAll(".input-suggest-menu").forEach(function (menu) {
-            if (menu !== exceptMenu) {
-                menu.classList.add("is-hidden");
+            const mgrId = emp.managerNumber ?? emp.reportsTo;
+            if (!emp.officeCity && emp.officeCode) {
+                const match = (await getOffices()).find((o) => String(o.officeCode).toLowerCase() === String(emp.officeCode).toLowerCase());
+                if (match) emp.officeCity = match.city;
             }
-        });
+            if (!emp.managerName && mgrId != null) {
+                const match = (await getManagers()).find((m) => m.employeeNumber === Number(mgrId));
+                if (match) emp.managerName = match.displayName;
+            }
+
+            $("formEmployeeNumber").value = emp.employeeNumber ?? empId;
+            $("formFirstName").value = emp.firstName || "";
+            $("formLastName").value = emp.lastName || "";
+            $("formJobTitle").value = emp.jobTitle || "";
+            $("formOfficeInput").value = emp.officeCity || emp.officeCode || "";
+            $("formEmail").value = emp.email || "";
+            $("formManagerInput").value = emp.managerName || "";
+            $("formExtension").value = emp.extension || "";
+
+            toggleModal(true, true, Boolean((emp.managerName || "").trim() || mgrId != null));
+            loadSuggestions(empId, emp.jobTitle);
+        } catch (err) {
+            showToast("info", err.message || "Employee was not found.");
+        }
     }
 
-    suggestWraps.forEach(function (wrap) {
-        const input = wrap.querySelector("input");
-        const menu = wrap.querySelector(".input-suggest-menu");
-        if (!input || !menu) {
+    // 3. Save / Update Employee (POST /api/v1/employees/add | PUT /api/v1/employees/{id})
+    async function saveEmployee(event) {
+        event.preventDefault();
+        if (saving) return;
+
+        const idText = $("formEmployeeNumber").value.trim();
+        const empNo = /^\d+$/.test(idText) ? Number(idText) : null;
+        const isUpdate = empNo !== null;
+
+        const rawOffice = $("formOfficeInput").value.trim();
+        let officeCode = null;
+        if (rawOffice) {
+            const offs = await getOffices();
+            const found = offs.find((o) => String(o.officeCode || "").trim().toLowerCase() === rawOffice.toLowerCase() || String(o.city || "").trim().toLowerCase() === rawOffice.toLowerCase());
+            officeCode = offs.length ? (found ? String(found.officeCode) : null) : rawOffice;
+            if (officeCode === null) return showToast("info", "Office '" + rawOffice + "' was not found. Click the Office field to pick a valid office.");
+        }
+
+        const rawMgr = $("formManagerInput").value.trim();
+        let managerNo = null;
+        if (rawMgr && !["no manager", "none"].includes(rawMgr.toLowerCase())) {
+            managerNo = /^\d+$/.test(rawMgr) ? Number(rawMgr) : ((await getManagers()).find((m) => m.displayName.toLowerCase() === rawMgr.toLowerCase()) || {}).employeeNumber ?? null;
+            if (managerNo === null) return showToast("info", "Manager '" + rawMgr + "' was not found. Click Reports To to pick an existing manager.");
+            if (isUpdate && managerNo === empNo) return showToast("info", "An employee cannot report to themselves. Please choose a different manager.");
+        }
+
+        const payload = {
+            firstName: $("formFirstName").value.trim(), lastName: $("formLastName").value.trim(),
+            jobTitle: $("formJobTitle").value.trim(), email: $("formEmail").value.trim(),
+            extension: $("formExtension").value.trim(), officeCode: officeCode, managerNumber: managerNo
+        };
+        if (isUpdate) payload.employeeNumber = empNo;
+
+        try {
+            saving = true;
+            $("modalSubmitBtn").disabled = true;
+            $("modalSubmitLabel").textContent = isUpdate ? "Updating..." : "Saving...";
+            await apiCall(isUpdate ? EMP_API.update(empNo) : EMP_API.add(), {
+                method: isUpdate ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            toggleModal(false);
+            showToast(isUpdate ? "info" : "success", isUpdate ? "Employee updated successfully!" : "Employee added successfully!");
+            fetchAndSwapEmployees(currentQuery, isUpdate ? currentPage : 0);
+        } catch (err) {
+            showToast("info", err.message);
+        } finally {
+            saving = false;
+            $("modalSubmitBtn").disabled = false;
+            $("modalSubmitLabel").textContent = isUpdate ? "Update" : "Save";
+        }
+    }
+
+    function showToast(type, message) {
+        const ok = type === "success";
+        $("toastCard").className = "toast-card " + (ok ? "success" : "info");
+        $("toastIcon").className = ok ? "fa-solid fa-circle-check" : "fa-solid fa-pen-to-square";
+        $("toastTitle").textContent = ok ? "Added Successfully" : "Notification";
+        $("toastMessage").textContent = message;
+        toast.classList.remove("is-hidden");
+    }
+
+    // 4. Wire Events & Initial Load
+    searchInput.addEventListener("input", () => {
+        const val = searchInput.value.trim();
+        clearTimeout(debounceTimer);
+        if (!val) {
+            if (currentQuery || new URLSearchParams(window.location.search).has("search")) fetchAndSwapEmployees("", 0);
             return;
         }
-        const items = Array.from(menu.querySelectorAll(".suggest-item"));
-
-        function openAndFilterMenu(showAll) {
-            closeAllMenus(menu);
-            const filterText = showAll ? "" : input.value.trim().toLowerCase();
-            let visibleCount = 0;
-
-            items.forEach(function (btn) {
-                const label = btn.textContent.toLowerCase();
-                const matches = filterText === "" || label.includes(filterText);
-                btn.classList.toggle("is-hidden", !matches);
-                if (matches) {
-                    visibleCount++;
-                }
-            });
-
-            if (visibleCount > 0 || (showAll && items.length === 0)) {
-                menu.classList.remove("is-hidden");
-            } else {
-                menu.classList.add("is-hidden");
-            }
-        }
-
-        input.addEventListener("focus", function () {
-            openAndFilterMenu(true);
-        });
-
-        input.addEventListener("click", function () {
-            openAndFilterMenu(true);
-        });
-
-        input.addEventListener("input", function () {
-            openAndFilterMenu(false);
-        });
-
-        items.forEach(function (btn) {
-            btn.addEventListener("mousedown", function (event) {
-                event.preventDefault();
-                input.value = btn.getAttribute("data-value") || btn.textContent.trim();
-                menu.classList.add("is-hidden");
-            });
-        });
-
-        input.addEventListener("blur", function () {
-            setTimeout(function () {
-                menu.classList.add("is-hidden");
-            }, 150);
-        });
+        if (val !== currentQuery) debounceTimer = setTimeout(() => fetchAndSwapEmployees(searchInput.value, 0), 180);
     });
-
-    document.addEventListener("click", function (event) {
-        if (!event.target.closest(".input-suggest-wrap")) {
-            closeAllMenus(null);
-        }
+    document.querySelector(".search-form").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(debounceTimer); fetchAndSwapEmployees(searchInput.value, 0); });
+    decBtn.addEventListener("click", () => { if (currentSize > 1) { currentSize--; syncControls(); fetchAndSwapEmployees(searchInput.value, 0); } });
+    incBtn.addEventListener("click", () => { if (currentSize < 50) { currentSize++; syncControls(); fetchAndSwapEmployees(searchInput.value, 0); } });
+    resultsBox.addEventListener("click", (e) => {
+        const pageA = e.target.closest("a.page-btn");
+        if (pageA) { e.preventDefault(); fetchAndSwapEmployees(searchInput.value, Number(new URL(pageA.href, location.origin).searchParams.get("page") || 0)); return; }
+        const editA = e.target.closest("a.action-pill-edit");
+        if (editA) { e.preventDefault(); openEditModal(editA.getAttribute("data-edit-id")); }
     });
+    addBtn.addEventListener("click", (e) => { e.preventDefault(); openAddModal(); });
+    ["modalBackdropClose", "modalCloseBtn", "modalCancelBtn"].forEach((id) => $(id).addEventListener("click", (e) => { e.preventDefault(); toggleModal(false); }));
+    form.addEventListener("submit", saveEmployee);
+    ["toastOkBtn", "toastBackdropClose"].forEach((id) => $(id).addEventListener("click", (e) => { e.preventDefault(); toast.classList.add("is-hidden"); }));
+
+    document.querySelectorAll(".input-suggest-wrap").forEach((wrap) => {
+        const input = wrap.querySelector("input"), menu = wrap.querySelector(".input-suggest-menu");
+        const filter = (all) => {
+            document.querySelectorAll(".input-suggest-menu").forEach((m) => { if (m !== menu) m.classList.add("is-hidden"); });
+            const q = all ? "" : input.value.trim().toLowerCase(), items = Array.from(menu.querySelectorAll(".suggest-item"));
+            let shown = 0;
+            items.forEach((b) => { const ok = !q || b.textContent.toLowerCase().includes(q); b.classList.toggle("is-hidden", !ok); if (ok) shown++; });
+            menu.classList.toggle("is-hidden", !(shown > 0 || (all && items.length === 0)));
+        };
+        input.addEventListener("focus", () => filter(true));
+        input.addEventListener("click", () => filter(true));
+        input.addEventListener("input", () => filter(false));
+        menu.addEventListener("mousedown", (e) => { const b = e.target.closest(".suggest-item"); if (b) { e.preventDefault(); input.value = b.getAttribute("data-value"); menu.classList.add("is-hidden"); } });
+        input.addEventListener("blur", () => setTimeout(() => menu.classList.add("is-hidden"), 150));
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".input-suggest-wrap")) document.querySelectorAll(".input-suggest-menu").forEach((m) => m.classList.add("is-hidden")); });
+
+    syncControls();
+    fetchAndSwapEmployees(currentQuery, currentPage);
+    const initModal = modal.getAttribute("data-initial-modal"), initEditId = modal.getAttribute("data-initial-edit-id");
+    if (initModal && initModal.toLowerCase() === "add") openAddModal();
+    else if (initModal && initModal.toLowerCase() === "edit" && initEditId) openEditModal(initEditId);
 })();
 </script>
 </body>
