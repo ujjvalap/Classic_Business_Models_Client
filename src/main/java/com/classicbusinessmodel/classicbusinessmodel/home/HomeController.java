@@ -1,4 +1,4 @@
-package com.classicbusinessmodel.classicbusinessmodel;
+package com.classicbusinessmodel.classicbusinessmodel.home;
 import java.util.List;
 
 import org.springframework.stereotype.Controller;
@@ -25,10 +25,10 @@ public class HomeController {
                 "Order Management",
                 "Manage customer orders and order details.",
                 "fa-regular fa-rectangle-list",
-                "ananya.png",
+                "Prachi.png",
                 "/orders",
 //        if You Add the Route So You can change the Flase to True
-                false
+                true
         );
 
         Member member2 = new Member(
@@ -36,10 +36,10 @@ public class HomeController {
                 "Customer Management",
                 "Manage customer information and profiles.",
                 "fa-solid fa-users",
-                "rohan.png",
-                "/customers",
+                "Prerana.png",
+                "/customer-list",
 //           if You Add the Route So You can change the Flase to True
-                false
+                true
         );
 
         Member member3 = new Member(
@@ -50,7 +50,7 @@ public class HomeController {
                 "Yash.png",
                 "/products",
 //        if You Add the Route So You can change the Flase to True
-                false
+                true
 
         );
 
@@ -70,10 +70,10 @@ public class HomeController {
                 "Office Management",
                 "Manage office locations and information.",
                 "fa-solid fa-building",
-                "neha.png",
+                "Om.png",
                 "/offices",
 //        if You Add the Route So You can change the Flase to True
-                false
+                true
 
         );
 

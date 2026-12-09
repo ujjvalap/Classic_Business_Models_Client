@@ -20,88 +20,14 @@ a {
 }
 
 
-/* ============ MAIN DASHBOARD ============ */
-
-.dashboard {
-    display: flex;
-    min-height: 100vh;
-}
-
-
-/* ============ SIDEBAR ============ */
-
-.sidebar {
-    width: 220px;
-    min-height: 100vh;
-    background: #082b70;
-    color: white;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    padding: 20px 12px;
-}
-
-.sidebar-brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 5px 25px;
-    font-size: 17px;
-    font-weight: 700;
-}
-
-.sidebar-brand i {
-    font-size: 35px;
-}
-
-.sidebar-menu {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.menu-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 11px 13px;
-    border-radius: 9px;
-    font-size: 13px;
-    transition: background 0.2s;
-}
-
-.menu-item i {
-    width: 18px;
-    text-align: center;
-}
-
-.menu-item:hover,
-.menu-item.active {
-    background: #1e6bf0;
-}
-
-.team-info {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-top: auto;
-    padding: 15px 5px 5px;
-    font-size: 11px;
-}
-
-.team-info i {
-    font-size: 27px;
-}
-
-
-/* ============ MAIN CONTENT ============ */
+/* ============ MAIN CONTENT (Aligned with shared Employee sidebar) ============ */
 
 .main-content {
     flex: 1;
     min-width: 0;
-    padding: 15px 25px;
+    margin-left: 245px;
+    min-height: 100vh;
+    padding: 20px 28px;
 }
 
 
@@ -245,13 +171,10 @@ a {
 
 /* ============ RESPONSIVE DESIGN ============ */
 
-@media (max-width: 900px) {
-
-    .sidebar {
-        width: 180px;
-    }
+@media (max-width: 960px) {
 
     .main-content {
+        margin-left: 205px;
         padding: 15px;
     }
 
@@ -265,39 +188,10 @@ a {
 
 }
 
-@media (max-width: 650px) {
-
-    .dashboard {
-        flex-direction: column;
-    }
-
-    .sidebar {
-        width: 100%;
-        min-height: auto;
-        padding: 12px;
-    }
-
-    .sidebar-brand {
-        flex-direction: row;
-        justify-content: flex-start;
-        padding: 8px;
-    }
-
-    .sidebar-menu {
-        flex-direction: row;
-        overflow-x: auto;
-        padding-bottom: 8px;
-    }
-
-    .menu-item {
-        flex-shrink: 0;
-    }
-
-    .team-info {
-        display: none;
-    }
+@media (max-width: 720px) {
 
     .main-content {
+        margin-left: 0;
         padding: 15px;
     }
 

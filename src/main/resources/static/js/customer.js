@@ -4,7 +4,7 @@
 // ==========================================
 
 // Backend API URL
-const API_BASE_URL = "http://localhost:8080/api/customers";
+const API_BASE_URL = "http://localhost:5000/api/customers";
 
 // HTML Elements
 const customerTableBody = document.getElementById("customerTableBody");

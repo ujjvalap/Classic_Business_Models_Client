@@ -23,12 +23,14 @@
 
 <div class="main-layout">
 
-    <!-- FIXED LEFT SIDEBAR (ClassicModels) -->
+    <!-- FIXED-HEIGHT LEFT SIDEBAR (ClassicModels) -->
     <aside th:replace="~{fragments/sidebar :: sidebar('employees')}"></aside>
 
     <!-- CONTENT -->
     <main class="content">
-        <section class="panel-card">
+        <section id="employeeDetailsCard"
+                 class="panel-card"
+                 th:attr="data-employee-id=${employeeId}">
 
             <div class="section-header">
                 <div class="header-title-wrap">
@@ -55,13 +57,9 @@
                         <i class="fa-solid fa-user-tie"></i>
                     </div>
 
-                    <h2 th:text="${employee['firstName'] + ' ' + employee['lastName']}">
-                        Gerard Bond
-                    </h2>
+                    <h2 id="detailFullName">Loading...</h2>
 
-                    <span class="job-badge" th:text="${employee['jobTitle']}">
-                        Sales Manager
-                    </span>
+                    <span id="detailJobBadge" class="job-badge">--</span>
                 </div>
 
                 <!-- RIGHT INFORMATION CARD -->
@@ -77,7 +75,7 @@
                                 Employee Number
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['employeeNumber']}">1002</strong>
+                            <strong id="detailEmployeeNumber">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -86,7 +84,7 @@
                                 First Name
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['firstName']}">Gerard</strong>
+                            <strong id="detailFirstName">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -95,7 +93,7 @@
                                 Last Name
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['lastName']}">Bond</strong>
+                            <strong id="detailLastName">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -104,7 +102,7 @@
                                 Job Title
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['jobTitle']}">Sales Manager</strong>
+                            <strong id="detailJobTitle">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -113,7 +111,7 @@
                                 Email
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['email']}">gerard.bond@company.com</strong>
+                            <strong id="detailEmail">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -122,7 +120,7 @@
                                 Extension
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['extension']}">x5404</strong>
+                            <strong id="detailExtension">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -131,7 +129,7 @@
                                 Office
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${employee['officeCity']}">New York</strong>
+                            <strong id="detailOffice">--</strong>
                         </div>
 
                         <div class="info-row">
@@ -140,9 +138,7 @@
                                 Reporting To
                             </span>
                             <span class="info-colon">:</span>
-                            <strong th:text="${!#strings.isEmpty(employee['managerName']) ? employee['managerName'] : 'No Manager'}">
-                                Pamela Castillo
-                            </strong>
+                            <strong id="detailManager">--</strong>
                         </div>
                     </div>
                 </div>
@@ -150,10 +146,11 @@
             </div>
 
             <div class="details-actions">
-                <a href="employee-list.html"
-                   th:href="@{/employees(modal='edit', editId=${employee['employeeNumber']})}"
+                <a id="detailEditBtn"
+                   href="employee-list.html"
+                   th:href="@{/employees(modal='edit', editId=${employeeId})}"
                    class="btn btn-primary">
-                    <i class="fa-solid fa-user-pen"></i>
+                    <i class="fa-solid fa-pen"></i>
                     <span>Edit Employee</span>
                 </a>
 
@@ -168,6 +165,115 @@
     </main>
 
 </div>
+
+<!-- Inline JavaScript inside HTML: Simple Employee View API Call -->
+<script th:inline="none">
+(function () {
+    const EMP_DETAIL_API = {
+        byId: function (id) {
+            return "/api/v1/employees/" + encodeURIComponent(id);
+        },
+        list: function () {
+            return "/api/v1/employees/get-all?page=0&size=200";
+        },
+        offices: function () {
+            return "/api/offices";
+        },
+        managers: function () {
+            return "/api/v1/employees/managers";
+        }
+    };
+
+    const card = document.getElementById("employeeDetailsCard");
+    const pathId = window.location.pathname.split("/").filter(Boolean).pop();
+    const employeeId = (card && card.getAttribute("data-employee-id")) || (/^\d+$/.test(pathId) ? pathId : "");
+    const queryEmpNo = new URLSearchParams(window.location.search).get("empNo");
+
+    async function fetchJsonSafe(url) {
+        const res = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!res.ok) {
+            return null;
+        }
+        return res.json();
+    }
+
+    function unwrapList(payload) {
+        if (Array.isArray(payload)) {
+            return payload;
+        }
+        if (payload && Array.isArray(payload.content)) {
+            return payload.content;
+        }
+        if (payload && Array.isArray(payload.data)) {
+            return payload.data;
+        }
+        return [];
+    }
+
+    async function loadEmployeeDetails(id) {
+        if (!id) {
+            return;
+        }
+        try {
+            const payload = await fetchJsonSafe(EMP_DETAIL_API.byId(id));
+            const emp = (payload && payload.data && typeof payload.data === "object") ? payload.data : payload;
+            if (!emp || Object.keys(emp).length === 0) {
+                document.getElementById("detailFullName").textContent = "Employee was not found.";
+                document.getElementById("detailJobBadge").textContent = "Not Found";
+                return;
+            }
+
+            let displayEmpNo = /^\d+$/.test(queryEmpNo || "") ? queryEmpNo : "";
+            if (!displayEmpNo) {
+                const allRows = unwrapList(await fetchJsonSafe(EMP_DETAIL_API.list()));
+                const idx = allRows.findIndex(function (r) {
+                    return Number(r.employeeNumber) === Number(id);
+                });
+                displayEmpNo = idx >= 0 ? String(idx + 1) : "--";
+            }
+
+            let officeCity = emp.officeCity || "";
+            if (!officeCity && emp.officeCode) {
+                const offices = unwrapList(await fetchJsonSafe(EMP_DETAIL_API.offices()));
+                const office = offices.find(function (o) {
+                    return String(o.officeCode).toLowerCase() === String(emp.officeCode).toLowerCase();
+                });
+                officeCity = office ? (office.city || "") : emp.officeCode;
+            }
+
+            let managerName = emp.managerName || "";
+            const managerId = emp.managerNumber != null ? emp.managerNumber : emp.reportsTo;
+            if (!managerName && managerId != null) {
+                const managers = unwrapList(await fetchJsonSafe(EMP_DETAIL_API.managers()));
+                const mgr = managers.find(function (m) {
+                    const mId = m.employeeNumber != null ? m.employeeNumber : (m.managerNumber != null ? m.managerNumber : m.id);
+                    return Number(mId) === Number(managerId);
+                });
+                if (mgr) {
+                    const full = ((mgr.firstName || "") + " " + (mgr.lastName || "")).trim();
+                    managerName = full || mgr.managerName || mgr.fullName || mgr.name || "Manager";
+                }
+            }
+
+            const fullName = ((emp.firstName || "") + " " + (emp.lastName || "")).trim();
+            document.getElementById("detailFullName").textContent = fullName || "Employee Details";
+            document.getElementById("detailJobBadge").textContent = emp.jobTitle || "--";
+            document.getElementById("detailEmployeeNumber").textContent = displayEmpNo;
+            document.getElementById("detailFirstName").textContent = emp.firstName || "--";
+            document.getElementById("detailLastName").textContent = emp.lastName || "--";
+            document.getElementById("detailJobTitle").textContent = emp.jobTitle || "--";
+            document.getElementById("detailEmail").textContent = emp.email || "--";
+            document.getElementById("detailExtension").textContent = emp.extension || "--";
+            document.getElementById("detailOffice").textContent = officeCity || "--";
+            document.getElementById("detailManager").textContent = managerName || "No Manager";
+        } catch (ignored) {
+            document.getElementById("detailFullName").textContent = "Could not load employee details.";
+        }
+    }
+
+    loadEmployeeDetails(employeeId);
+})();
+</script>
 
 </body>
 </html>

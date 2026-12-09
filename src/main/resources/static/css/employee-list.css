@@ -53,8 +53,8 @@
     right: 6px;
     width: 32px;
     height: 32px;
-    border: none;
     border-radius: 8px;
+    border: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -74,6 +74,55 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
+}
+
+.row-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1.5px solid var(--border-color);
+}
+
+.row-stepper-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 2px;
+}
+
+.stepper-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--accent-soft);
+    color: var(--primary);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.stepper-btn:hover:not(:disabled) {
+    background: var(--accent-light);
+}
+
+.stepper-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.stepper-value {
+    min-width: 24px;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-heading);
 }
 
 #employeeResults {
@@ -185,35 +234,47 @@ tbody tr:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .action-pill {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    padding: 6px 13px;
+    padding: 7px 14px;
     border-radius: 999px;
     font-size: 12.5px;
     font-weight: 600;
-    border: 1px solid var(--border-color);
     cursor: pointer;
-    transition: transform 0.15s, background 0.2s, border-color 0.2s;
+    border: 1px solid transparent;
+    transition: transform 0.15s, background 0.2s, box-shadow 0.2s, border-color 0.2s;
 }
 
 .action-pill:hover {
     transform: translateY(-1px);
-    background: var(--accent-light);
 }
 
 .action-pill-view {
     background: var(--accent-soft);
     color: var(--primary);
+    border-color: var(--border-color);
+}
+
+.action-pill-view:hover {
+    background: var(--accent-light);
+    box-shadow: 0 4px 12px rgba(11, 79, 214, 0.15);
 }
 
 .action-pill-edit {
-    background: #eff6ff;
-    color: var(--primary-dark);
+    background: #eef6ff;
+    color: #0a3a9e;
+    border-color: #b7d2fc;
+}
+
+.action-pill-edit:hover {
+    background: #dbe9ff;
+    box-shadow: 0 4px 12px rgba(10, 58, 158, 0.15);
 }
 
 .empty-message {
@@ -251,7 +312,6 @@ tbody tr:hover {
     color: var(--text-heading);
     background: #ffffff;
     border: 1px solid var(--border-color);
-    cursor: pointer;
     transition: background 0.2s, color 0.2s;
 }
 

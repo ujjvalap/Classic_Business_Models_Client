@@ -3,7 +3,7 @@
 // CUSTOMER SCREEN 3 - UPDATE CUSTOMER
 // ==========================================
 
-const API_URL = "http://localhost:8080/api/customers";
+const API_URL = "http://localhost:5000/api/customers";
 
 // Get customer number from the page URL
 const customerNumber = window.location.pathname.split("/").pop();

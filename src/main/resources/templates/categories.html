@@ -18,6 +18,7 @@
 
     <!-- Common CSS -->
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
 
     <!-- Category CSS -->
     <link rel="stylesheet" th:href="@{/css/category.css}">
@@ -25,58 +26,10 @@
 
 <body>
 
-<div class="dashboard">
+<div class="main-layout">
 
     <!-- Sidebar -->
-    <aside class="sidebar">
-
-        <a th:href="@{ / }" class="sidebar-brand">
-            <i class="fa-solid fa-car-side"></i>
-            <span>ClassicModels</span>
-        </a>
-
-        <nav class="sidebar-menu">
-
-            <a th:href="@{/}" class="menu-item">
-                <i class="fa-solid fa-house"></i>
-                <span>Home</span>
-            </a>
-
-            <a th:href="@{/products}" class="menu-item active">
-                <i class="fa-solid fa-box"></i>
-                <span>Products</span>
-            </a>
-
-            <a href="#" class="menu-item">
-                <i class="fa-solid fa-clipboard-list"></i>
-                <span>Orders</span>
-            </a>
-
-            <a href="#" class="menu-item">
-                <i class="fa-solid fa-users"></i>
-                <span>Customers</span>
-            </a>
-
-            <a href="#" class="menu-item">
-                <i class="fa-solid fa-user-tie"></i>
-                <span>Employees</span>
-            </a>
-
-            <a href="#" class="menu-item">
-                <i class="fa-solid fa-building"></i>
-                <span>Offices</span>
-            </a>
-
-            <a href="#" class="menu-item">
-                <i class="fa-solid fa-credit-card"></i>
-                <span>Payments</span>
-            </a>
-
-
-        </nav>
-      
-
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar('products')}"></aside>
 
 
     <!-- Main Content -->
@@ -193,18 +146,18 @@
 <script>
 
     const searchInput = document.getElementById("categorySearch");
-    const categoryCards = document.querySelectorAll(".category-card");
     const noCategories = document.getElementById("noCategories");
 
     searchInput.addEventListener("input", function () {
 
-        const searchValue = this.value.toLowerCase();
+        const searchValue = this.value.trim().toLowerCase();
+        const categoryCards = document.querySelectorAll("#categoryGrid .category-card");
         let visibleCount = 0;
 
         categoryCards.forEach(function (card) {
 
-            const categoryName =
-                card.querySelector("h4").textContent.toLowerCase();
+            const heading = card.querySelector("h4");
+            const categoryName = heading ? heading.textContent.toLowerCase() : "";
 
             if (categoryName.includes(searchValue)) {
 

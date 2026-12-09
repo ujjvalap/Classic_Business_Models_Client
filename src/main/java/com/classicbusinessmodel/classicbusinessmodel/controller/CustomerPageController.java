@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class CustomerPageController {
 
-    @GetMapping("/customer-list")
+    @GetMapping({"/customers", "/customer-list"})
     public String showCustomerList() {
 
         return "customer/customer-list";
