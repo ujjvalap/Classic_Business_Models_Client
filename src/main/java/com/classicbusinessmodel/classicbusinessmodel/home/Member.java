@@ -1,4 +1,4 @@
-package com.classicbusinessmodel.classicbusinessmodel;
+package com.classicbusinessmodel.classicbusinessmodel.home;
 
 public class Member {
 

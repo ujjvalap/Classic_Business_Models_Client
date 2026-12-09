@@ -1,4 +1,4 @@
-package com.classicbusinessmodel.classicbusinessmodel;
+package com.classicbusinessmodel.classicbusinessmodel.home;
 import java.util.List;
 
 import org.springframework.stereotype.Controller;
