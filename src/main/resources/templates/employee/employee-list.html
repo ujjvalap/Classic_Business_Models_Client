@@ -103,7 +103,7 @@
                             <th>First Name</th>
                             <th>Last Name</th>
                             <th>Job Title</th>
-                            <th>Office</th>
+                            <th>Email</th>
                             <th class="actions-col">Actions</th>
                         </tr>
                         </thead>
@@ -334,15 +334,15 @@
                 const c1 = el("td"); c1.appendChild(el("span", "emp-badge", String(displayNo))); tr.appendChild(c1);
                 tr.appendChild(el("td", "emp-name", emp.firstName || ""));
                 tr.appendChild(el("td", "emp-name", emp.lastName || ""));
-                const c4 = el("td"); c4.appendChild(el("span", "job-tag", emp.jobTitle || "")); tr.appendChild(c4);
-                const c5 = el("td"), off = el("span", "office-cell");
-                off.appendChild(el("i", "fa-solid fa-location-dot office-pin"));
-                off.appendChild(el("span", null, emp.officeCity || ""));
-                c5.appendChild(off); tr.appendChild(c5);
+                tr.appendChild(el("td", "emp-name", emp.jobTitle || ""));
+                const c5 = el("td"), mail = el("span", "email-cell");
+                mail.appendChild(el("i", "fa-regular fa-envelope email-icon"));
+                mail.appendChild(el("span", null, emp.email || ""));
+                c5.appendChild(mail); tr.appendChild(c5);
 
                 const c6 = el("td", "actions-col"), wrap = el("div", "actions");
                 const viewA = el("a", "action-pill action-pill-view");
-                viewA.href = "/employees/view/" + encodeURIComponent(id) + "?empNo=" + displayNo;
+                viewA.href = "/employees/view/" + encodeURIComponent(id);
                 viewA.appendChild(el("i", "fa-solid fa-id-card"));
                 viewA.appendChild(el("span", null, "View"));
 
@@ -494,6 +494,7 @@
                 body: JSON.stringify(payload)
             });
             toggleModal(false);
+            managers = [];
             showToast(isUpdate ? "info" : "success", isUpdate ? "Employee updated successfully!" : "Employee added successfully!");
             fetchAndSwapEmployees(currentQuery, isUpdate ? currentPage : 0);
         } catch (err) {

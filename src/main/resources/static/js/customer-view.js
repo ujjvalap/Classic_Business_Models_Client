@@ -4,7 +4,7 @@ const API_BASE_URL = "http://localhost:5000/api/customers";
 // Get customer number from the current URL
 const customerNumber = window.location.pathname.split("/").pop();
 
-// HTML special characters ko safely display karne ke liye
+// HTML special characters safely display
 function escapeHtml(value) {
     return String(value ?? "—").replace(/[&<>"']/g, function (character) {
         const characters = {
@@ -38,6 +38,10 @@ function formatAmount(value) {
 
 // Display customer information
 function displayCustomer(customer) {
+
+    if (!customer) {
+        throw new Error("Customer data is empty.");
+    }
 
     document.getElementById("customerNumber").textContent =
         displayValue(customer.customerNumber);
@@ -73,7 +77,7 @@ function displayCustomer(customer) {
         displayValue(customer.country);
 
     document.getElementById("creditLimit").textContent =
-        customer.creditLimit === null
+        customer.creditLimit == null
             ? "—"
             : formatAmount(customer.creditLimit);
 }
@@ -229,11 +233,14 @@ function displayPayments(payments) {
     `).join("");
 }
 
-// Fetch complete customer details from backend
+// Fetch customer details from backend
 async function loadCustomerDetails() {
 
-    const message = document.getElementById("customerDetailsMessage");
-    const content = document.getElementById("customerDetailsContent");
+    const message =
+        document.getElementById("customerDetailsMessage");
+
+    const content =
+        document.getElementById("customerDetailsContent");
 
     if (!/^\d+$/.test(customerNumber)) {
         message.textContent = "Invalid customer number.";
@@ -250,16 +257,21 @@ async function loadCustomerDetails() {
             throw new Error(
                 response.status === 404
                     ? "Customer not found."
-                    : "Unable to load customer details."
+                    : `Unable to load customer details. Status: ${response.status}`
             );
         }
 
         const data = await response.json();
 
-        displayCustomer(data.customer);
-        displaySalesRepresentative(data.salesRepresentative);
-        displayOrders(data.orders);
-        displayPayments(data.payments);
+        console.log("Customer API Response:", data);
+
+        // Backend returns Customer object directly
+        displayCustomer(data);
+
+        // Current backend API does not return these sections
+        displaySalesRepresentative(null);
+        displayOrders([]);
+        displayPayments([]);
 
         message.hidden = true;
         content.hidden = false;

@@ -6,12 +6,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * Serves the Employee HTML pages.
- *
- * <p>All Employee backend operations (list, search, pagination, add, edit, view,
- * offices, managers) execute cleanly from inline JavaScript via {@code /api/**}.
- */
 @Controller
 public class EmployeePageController {
 

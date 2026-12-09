@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Employee Details</title>
+    <title>Office Details</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
           rel="stylesheet">
@@ -28,18 +28,18 @@
 
     <!-- CONTENT -->
     <main class="content">
-        <section id="employeeDetailsCard"
+        <section id="officeDetailsSection"
                  class="panel-card"
                  th:attr="data-employee-id=${employeeId}">
 
             <div class="section-header">
                 <div class="header-title-wrap">
                     <div class="header-icon">
-                        <i class="fa-solid fa-users"></i>
+                        <i class="fa-solid fa-building"></i>
                     </div>
                     <div>
-                        <h1>Employee Details</h1>
-                        <p>Complete employee information</p>
+                        <h1>Office Details</h1>
+                        <p>Assigned office information</p>
                     </div>
                 </div>
 
@@ -51,94 +51,94 @@
 
             <div class="details-container">
 
-                <!-- LEFT PROFILE CARD -->
+                <!-- LEFT OFFICE PROFILE CARD -->
                 <div class="profile-card">
                     <div class="profile-avatar">
-                        <i class="fa-solid fa-user-tie"></i>
+                        <i class="fa-solid fa-building"></i>
                     </div>
 
-                    <h2 id="detailFullName">Loading...</h2>
+                    <h2 id="officeProfileName">Loading...</h2>
 
-                    <span id="detailJobBadge" class="job-badge">--</span>
+                    <span id="officeProfileBadge" class="job-badge">--</span>
                 </div>
 
-                <!-- RIGHT INFORMATION CARD -->
-                <div class="information-card">
+                <!-- RIGHT OFFICE INFORMATION CARD -->
+                <div id="officeDetailsCard" class="information-card">
                     <div class="info-card-header">
-                        Employee Information
+                        Office Information
                     </div>
 
                     <div class="info-list">
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-regular fa-id-badge"></i>
-                                Employee Number
+                                <i class="fa-solid fa-city"></i>
+                                City
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailEmployeeNumber">--</strong>
+                            <strong id="officeDetailCity">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-regular fa-user"></i>
-                                First Name
+                                <i class="fa-solid fa-phone-volume"></i>
+                                Phone
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailFirstName">--</strong>
+                            <strong id="officeDetailPhone">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-regular fa-user"></i>
-                                Last Name
+                                <i class="fa-solid fa-location-dot"></i>
+                                Address Line 1
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailLastName">--</strong>
+                            <strong id="officeDetailAddress1">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-solid fa-briefcase"></i>
-                                Job Title
+                                <i class="fa-solid fa-map-pin"></i>
+                                Address Line 2
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailJobTitle">--</strong>
+                            <strong id="officeDetailAddress2">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-regular fa-envelope"></i>
-                                Email
+                                <i class="fa-solid fa-map"></i>
+                                State
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailEmail">--</strong>
+                            <strong id="officeDetailState">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-solid fa-phone"></i>
-                                Extension
+                                <i class="fa-solid fa-globe"></i>
+                                Country
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailExtension">--</strong>
+                            <strong id="officeDetailCountry">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-regular fa-building"></i>
-                                Office
+                                <i class="fa-solid fa-mail-bulk"></i>
+                                Postal Code
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailOffice">--</strong>
+                            <strong id="officeDetailPostalCode">--</strong>
                         </div>
 
                         <div class="info-row">
                             <span class="info-label">
-                                <i class="fa-solid fa-sitemap"></i>
-                                Reporting To
+                                <i class="fa-regular fa-compass"></i>
+                                Territory
                             </span>
                             <span class="info-colon">:</span>
-                            <strong id="detailManager">--</strong>
+                            <strong id="officeDetailTerritory">--</strong>
                         </div>
                     </div>
                 </div>
@@ -146,14 +146,6 @@
             </div>
 
             <div class="details-actions">
-                <a id="detailEditBtn"
-                   href="employee-list.html"
-                   th:href="@{/employees(modal='edit', editId=${employeeId})}"
-                   class="btn btn-primary">
-                    <i class="fa-solid fa-pen"></i>
-                    <span>Edit Employee</span>
-                </a>
-
                 <a href="employee-list.html"
                    th:href="@{/employees}"
                    class="btn btn-secondary">
@@ -166,28 +158,31 @@
 
 </div>
 
-<!-- Inline JavaScript inside HTML: Simple Employee View API Call -->
+<!-- Inline JavaScript inside HTML: Simple API Calls to Load Selected Employee's Office Details -->
 <script th:inline="none">
 (function () {
-    const EMP_DETAIL_API = {
-        byId: function (id) {
+    const OFFICE_VIEW_API = {
+        employeeById: function (id) {
             return "/api/v1/employees/" + encodeURIComponent(id);
         },
-        list: function () {
+        employeeList: function () {
             return "/api/v1/employees/get-all?page=0&size=200";
         },
         offices: function () {
             return "/api/offices";
         },
-        managers: function () {
-            return "/api/v1/employees/managers";
+        officeByCode: function (code) {
+            return "/api/offices/" + encodeURIComponent(code);
         }
     };
 
-    const card = document.getElementById("employeeDetailsCard");
+    const $ = function (id) {
+        return document.getElementById(id);
+    };
+
+    const section = $("officeDetailsSection");
     const pathId = window.location.pathname.split("/").filter(Boolean).pop();
-    const employeeId = (card && card.getAttribute("data-employee-id")) || (/^\d+$/.test(pathId) ? pathId : "");
-    const queryEmpNo = new URLSearchParams(window.location.search).get("empNo");
+    const employeeId = (section && section.getAttribute("data-employee-id")) || (/^\d+$/.test(pathId) ? pathId : "");
 
     async function fetchJsonSafe(url) {
         const res = await fetch(url, { headers: { "Accept": "application/json" } });
@@ -210,68 +205,95 @@
         return [];
     }
 
-    async function loadEmployeeDetails(id) {
+    function unwrapObject(payload) {
+        if (!payload || typeof payload !== "object") {
+            return null;
+        }
+        return (payload.data && typeof payload.data === "object") ? payload.data : payload;
+    }
+
+    function cleanText(val) {
+        if (val == null) {
+            return "";
+        }
+        const s = String(val).trim();
+        return (s === "" || s.toLowerCase() === "null") ? "" : s;
+    }
+
+    async function resolveOfficeDetails(emp, fallbackListRow) {
+        let office = (emp.office && typeof emp.office === "object") ? Object.assign({}, emp.office) : {};
+        const officeCode = cleanText(office.officeCode || emp.officeCode || (fallbackListRow && fallbackListRow.officeCode));
+        const officeCity = cleanText(office.city || emp.officeCity || (fallbackListRow && fallbackListRow.officeCity));
+        if (!officeCode && !officeCity) {
+            return office;
+        }
+
+        const offices = unwrapList(await fetchJsonSafe(OFFICE_VIEW_API.offices()));
+        let matched = offices.find(function (o) {
+            const codeMatch = officeCode && cleanText(o.officeCode).toLowerCase() === officeCode.toLowerCase();
+            const cityMatch = officeCity && cleanText(o.city).toLowerCase() === officeCity.toLowerCase();
+            return codeMatch || cityMatch;
+        });
+
+        if (!matched && officeCode) {
+            matched = unwrapObject(await fetchJsonSafe(OFFICE_VIEW_API.officeByCode(officeCode)));
+        }
+
+        if (matched) {
+            office = Object.assign({}, matched, office);
+        }
+        if (!cleanText(office.city) && officeCity) {
+            office.city = officeCity;
+        }
+        return office;
+    }
+
+    function renderOfficeDetails(office) {
+        const city = cleanText(office.city);
+        const country = cleanText(office.country);
+        const territory = cleanText(office.territory);
+        const badgeText = territory || country || "Office";
+
+        $("officeProfileName").textContent = city || "Office Details";
+        $("officeProfileBadge").textContent = badgeText;
+        $("officeDetailCity").textContent = city || "--";
+        $("officeDetailPhone").textContent = cleanText(office.phone) || "--";
+        $("officeDetailAddress1").textContent = cleanText(office.addressLine1) || "--";
+        $("officeDetailAddress2").textContent = cleanText(office.addressLine2) || "--";
+        $("officeDetailState").textContent = cleanText(office.state) || "--";
+        $("officeDetailCountry").textContent = country || "--";
+        $("officeDetailPostalCode").textContent = cleanText(office.postalCode) || "--";
+        $("officeDetailTerritory").textContent = territory || "--";
+    }
+
+    async function loadOfficeDetailsForEmployee(id) {
         if (!id) {
             return;
         }
         try {
-            const payload = await fetchJsonSafe(EMP_DETAIL_API.byId(id));
-            const emp = (payload && payload.data && typeof payload.data === "object") ? payload.data : payload;
+            const emp = unwrapObject(await fetchJsonSafe(OFFICE_VIEW_API.employeeById(id)));
             if (!emp || Object.keys(emp).length === 0) {
-                document.getElementById("detailFullName").textContent = "Employee was not found.";
-                document.getElementById("detailJobBadge").textContent = "Not Found";
+                $("officeProfileName").textContent = "Office was not found.";
+                $("officeProfileBadge").textContent = "Not Found";
                 return;
             }
 
-            let displayEmpNo = /^\d+$/.test(queryEmpNo || "") ? queryEmpNo : "";
-            if (!displayEmpNo) {
-                const allRows = unwrapList(await fetchJsonSafe(EMP_DETAIL_API.list()));
-                const idx = allRows.findIndex(function (r) {
+            let listRow = null;
+            if (!cleanText(emp.officeCode) && !cleanText(emp.officeCity)) {
+                const allRows = unwrapList(await fetchJsonSafe(OFFICE_VIEW_API.employeeList()));
+                listRow = allRows.find(function (r) {
                     return Number(r.employeeNumber) === Number(id);
-                });
-                displayEmpNo = idx >= 0 ? String(idx + 1) : "--";
+                }) || null;
             }
 
-            let officeCity = emp.officeCity || "";
-            if (!officeCity && emp.officeCode) {
-                const offices = unwrapList(await fetchJsonSafe(EMP_DETAIL_API.offices()));
-                const office = offices.find(function (o) {
-                    return String(o.officeCode).toLowerCase() === String(emp.officeCode).toLowerCase();
-                });
-                officeCity = office ? (office.city || "") : emp.officeCode;
-            }
-
-            let managerName = emp.managerName || "";
-            const managerId = emp.managerNumber != null ? emp.managerNumber : emp.reportsTo;
-            if (!managerName && managerId != null) {
-                const managers = unwrapList(await fetchJsonSafe(EMP_DETAIL_API.managers()));
-                const mgr = managers.find(function (m) {
-                    const mId = m.employeeNumber != null ? m.employeeNumber : (m.managerNumber != null ? m.managerNumber : m.id);
-                    return Number(mId) === Number(managerId);
-                });
-                if (mgr) {
-                    const full = ((mgr.firstName || "") + " " + (mgr.lastName || "")).trim();
-                    managerName = full || mgr.managerName || mgr.fullName || mgr.name || "Manager";
-                }
-            }
-
-            const fullName = ((emp.firstName || "") + " " + (emp.lastName || "")).trim();
-            document.getElementById("detailFullName").textContent = fullName || "Employee Details";
-            document.getElementById("detailJobBadge").textContent = emp.jobTitle || "--";
-            document.getElementById("detailEmployeeNumber").textContent = displayEmpNo;
-            document.getElementById("detailFirstName").textContent = emp.firstName || "--";
-            document.getElementById("detailLastName").textContent = emp.lastName || "--";
-            document.getElementById("detailJobTitle").textContent = emp.jobTitle || "--";
-            document.getElementById("detailEmail").textContent = emp.email || "--";
-            document.getElementById("detailExtension").textContent = emp.extension || "--";
-            document.getElementById("detailOffice").textContent = officeCity || "--";
-            document.getElementById("detailManager").textContent = managerName || "No Manager";
+            const office = await resolveOfficeDetails(emp, listRow);
+            renderOfficeDetails(office);
         } catch (ignored) {
-            document.getElementById("detailFullName").textContent = "Could not load employee details.";
+            $("officeProfileName").textContent = "Could not load office details.";
         }
     }
 
-    loadEmployeeDetails(employeeId);
+    loadOfficeDetailsForEmployee(employeeId);
 })();
 </script>
 
