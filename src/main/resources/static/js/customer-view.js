@@ -1,5 +1,5 @@
 
-const API_BASE_URL = "http://localhost:8080/api/customers";
+const API_BASE_URL = "http://localhost:5000/api/customers";
 
 // Get customer number from the current URL
 const customerNumber = window.location.pathname.split("/").pop();

@@ -33,7 +33,7 @@
         </a>
 
         <a href="#"
-           th:href="@{/customers}"
+           th:href="@{/customer-list}"
            th:classappend="${activePage == 'customers'} ? ' active' : ''">
             <i class="fa-solid fa-users"></i>
             <span>Customers</span>
@@ -53,12 +53,7 @@
             <span>Offices</span>
         </a>
 
-        <a href="#"
-           th:href="@{/payments}"
-           th:classappend="${activePage == 'payments'} ? ' active' : ''">
-            <i class="fa-solid fa-credit-card"></i>
-            <span>Payments</span>
-        </a>
+
     </nav>
 </aside>
 

@@ -1,5 +1,5 @@
 
-package com.classicbusinessmodel.classicbusinessmodel;
+package com.classicbusinessmodel.classicbusinessmodel.controller;
 
 import com.classicbusinessmodel.classicbusinessmodel.dto.OrderDto;
 import com.classicbusinessmodel.classicbusinessmodel.dto.OrderPageDto;

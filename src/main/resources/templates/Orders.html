@@ -17,41 +17,19 @@
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
     <link rel="stylesheet" th:href="@{/css/Orders.css}">
 
 </head>
 
 <body>
 
+<div class="main-layout">
+
 <!-- Sidebar -->
+<aside th:replace="~{fragments/sidebar :: sidebar('orders')}"></aside>
 
-<aside class="sidebar">
 
-    <div class="brand">
-        <i class="fa-solid fa-car"></i>
-        <span>ClassicModels</span>
-    </div>
-
-    <nav class="navigation">
-
-        <a th:href="@{/}">
-            <i class="fa-solid fa-house"></i>
-            Home
-        </a>
-
-        <a th:href="@{/orders}" class="active">
-            <i class="fa-solid fa-cart-shopping"></i>
-            Orders
-        </a>
-
-    </nav>
-
-    <div class="sidebar-footer">
-        <i class="fa-solid fa-users"></i>
-        Team Group (5 Members)
-    </div>
-
-</aside>
 
 <!-- Main Content -->
 
@@ -322,6 +300,8 @@
     </section>
 
 </main>
+
+</div>
 
 
 <!-- ===================================== -->

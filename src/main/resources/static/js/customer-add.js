@@ -4,7 +4,7 @@
 // ==========================================
 
 // Backend API URL
-const API_URL = "http://localhost:8080/api/customers";
+const API_URL = "http://localhost:5000/api/customers";
 
 // Customer Form
 const customerForm = document.getElementById("customerForm");

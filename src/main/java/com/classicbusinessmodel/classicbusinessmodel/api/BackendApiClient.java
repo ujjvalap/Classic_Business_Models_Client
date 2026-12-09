@@ -51,6 +51,10 @@ public class BackendApiClient {
         return restClient;
     }
 
+    public String getBackendUrl() {
+        return backendUrl;
+    }
+
     /** Forwards any /api/** call from frontend HTML/JS to the backend server without browser CORS. */
     @RequestMapping("/api/**")
     public ResponseEntity<byte[]> proxyApi(HttpServletRequest req, @RequestBody(required = false) byte[] body) {

@@ -23,52 +23,7 @@
 
 <div class="main-layout">
 
-    <!-- Sidebar -->
-    <aside class="sidebar">
-
-        <a th:href="@{/}" class="logo">
-            <i class="fa-solid fa-car-side"></i>
-            <span>ClassicModels</span>
-        </a>
-
-        <nav>
-            <a th:href="@{/}" class="nav-home">
-                <i class="fa-solid fa-house"></i>
-                <span>Home</span>
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-box"></i>
-                <span>Products</span>
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-clipboard-list"></i>
-                <span>Orders</span>
-            </a>
-
-            <a th:href="@{/customer-list}" class="active">
-                <i class="fa-solid fa-users"></i>
-                <span>Customers</span>
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-user-tie"></i>
-                <span>Employees</span>
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-building"></i>
-                <span>Offices</span>
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-credit-card"></i>
-                <span>Payments</span>
-            </a>
-        </nav>
-
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar('customers')}"></aside>
 
     <!-- Main Content -->
     <main class="content">

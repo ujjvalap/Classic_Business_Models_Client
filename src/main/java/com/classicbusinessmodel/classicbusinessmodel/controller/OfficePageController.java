@@ -1,6 +1,7 @@
 package com.classicbusinessmodel.classicbusinessmodel.controller;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.classicbusinessmodel.classicbusinessmodel.api.BackendApiClient;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
@@ -24,9 +25,10 @@ public class OfficePageController {
     private final RestClient restClient;
     private final String backendUrl;
 
-    public OfficePageController(@Value("${app.backend.url:http://localhost:8080}") String backendUrl) {
-        this.backendUrl = backendUrl.replaceAll("/+$", "");
-        this.restClient = RestClient.builder().baseUrl(this.backendUrl).build();
+    @Autowired
+    public OfficePageController(BackendApiClient apiClient) {
+        this.backendUrl = apiClient.getBackendUrl();
+        this.restClient = apiClient.restClient();
     }
 
     @GetMapping
