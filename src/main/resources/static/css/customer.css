@@ -1,0 +1,308 @@
+
+/* =====================================
+   CUSTOMER SCREEN 1 - CUSTOMER LIST
+===================================== */
+
+/* Main Customer Section */
+.customer-section {
+    background: #ffffff;
+    padding: 28px;
+    border-radius: 18px;
+    border: 1px solid #e3edfc;
+    box-shadow: 0 8px 24px rgba(30, 80, 170, 0.09);
+    max-width: 1400px;
+    margin: 24px auto;
+}
+
+/* Page Header */
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+}
+
+.dashboard-header h3 {
+    color: #0f1b3d;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* Search and Add Customer Toolbar */
+.customer-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+/* Search Box */
+.customer-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 350px;
+    max-width: 100%;
+    padding: 11px 15px;
+    border: 1px solid #c9dcf8;
+    border-radius: 10px;
+    background: #f8fbff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.customer-search:focus-within {
+    border-color: #0b4fd6;
+    box-shadow: 0 0 0 3px rgba(11, 79, 214, 0.10);
+}
+
+.customer-search i {
+    color: #64748b;
+    font-size: 15px;
+}
+
+.customer-search input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: #111827;
+}
+
+.customer-search input::placeholder {
+    color: #94a3b8;
+}
+
+/* Add Customer Button */
+.add-customer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: #0b4fd6;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(11, 79, 214, 0.20);
+    transition: background 0.2s, transform 0.2s;
+}
+
+.add-customer-btn:hover {
+    background: #0a3a9e;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Customer Heading */
+.customer-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.customer-heading > i {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #eaf2ff;
+    color: #0b4fd6;
+    font-size: 21px;
+}
+
+.customer-heading h2 {
+    color: #0f1b3d;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.customer-heading p {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 3px;
+}
+
+/* Customer Table Container */
+.customer-table-container {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e3edfc;
+    border-radius: 12px;
+}
+
+/* Customer Table */
+.customer-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.customer-table thead {
+    background: #eaf2ff;
+}
+
+.customer-table th {
+    padding: 15px 14px;
+    color: #0f1b3d;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 1px solid #dbe9ff;
+}
+
+.customer-table td {
+    padding: 14px;
+    color: #374151;
+    font-size: 12.5px;
+    border-bottom: 1px solid #edf2fa;
+    vertical-align: middle;
+}
+
+.customer-table tbody tr {
+    transition: background 0.2s;
+}
+
+.customer-table tbody tr:hover {
+    background: #f5f9ff;
+}
+
+.customer-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Loading, Empty and Error Messages */
+.customer-message {
+    text-align: center;
+    padding: 30px !important;
+    color: #64748b !important;
+    font-size: 13px !important;
+}
+
+/* Customer Action Buttons */
+.customer-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 10px;
+    margin: 2px;
+    border: none;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.customer-view-btn {
+    background: #eaf2ff;
+    color: #0b4fd6;
+}
+
+.customer-view-btn:hover {
+    background: #dbe9ff;
+}
+
+.customer-edit-btn {
+    background: #fff7e6;
+    color: #b7791f;
+}
+
+.customer-edit-btn:hover {
+    background: #ffedc2;
+}
+
+/* Pagination */
+.customer-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.customer-pagination button {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #c9dcf8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f1b3d;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.customer-pagination button:hover:not(:disabled) {
+    background: #eaf2ff;
+    border-color: #0b4fd6;
+}
+
+.customer-pagination button.active {
+    background: #0b4fd6;
+    border-color: #0b4fd6;
+    color: #ffffff;
+}
+
+.customer-pagination button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+
+    .customer-section {
+        padding: 18px;
+        margin: 14px auto;
+    }
+
+    .customer-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .customer-search {
+        width: 100%;
+    }
+
+    .add-customer-btn {
+        width: 100%;
+    }
+
+    .dashboard-header h3 {
+        font-size: 18px;
+    }
+
+    .customer-heading h2 {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .customer-section {
+        padding: 14px;
+    }
+
+    .customer-heading {
+        align-items: flex-start;
+    }
+
+    .customer-heading > i {
+        width: 40px;
+        height: 40px;
+        font-size: 17px;
+    }
+}
