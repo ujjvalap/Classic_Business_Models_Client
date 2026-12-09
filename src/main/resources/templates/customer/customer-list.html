@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>ClassicModels - Customer List</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Existing Common CSS -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <!-- Existing Employee Layout CSS -->
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
+
+    <!-- Customer Specific CSS -->
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    <!-- ========== LEFT SIDEBAR ========== -->
+    <aside class="sidebar">
+
+        <!-- Application Logo -->
+        <a th:href="@{/}" class="logo">
+            <i class="fa-solid fa-car-side"></i>
+            <span>ClassicModels</span>
+        </a>
+
+        <!-- Navigation Menu -->
+        <nav>
+
+            <a th:href="@{/}" class="nav-home">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-box"></i>
+                <span>Products</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-clipboard-list"></i>
+                <span>Orders</span>
+            </a>
+
+            <a th:href="@{/customer-list}" class="active">
+                <i class="fa-solid fa-users"></i>
+                <span>Customers</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-user-tie"></i>
+                <span>Employees</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-building"></i>
+                <span>Offices</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Payments</span>
+            </a>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main class="content">
+
+        <!-- Page Header -->
+        <header class="dashboard-header">
+            <h3>ClassicModels - Customers</h3>
+        </header>
+
+
+        <!-- Customer Section -->
+        <section class="customer-section">
+
+            <!-- Search and Add Customer Toolbar -->
+            <div class="customer-toolbar">
+
+                <div class="customer-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    <input type="text"
+                           id="customerSearch"
+                           placeholder="Search customers by name...">
+                </div>
+
+                <a th:href="@{/customer-add}" class="add-customer-btn">
+                    <i class="fa-solid fa-plus"></i>
+                    Add Customer
+                </a>
+
+            </div>
+
+
+            <!-- Customer List Heading -->
+            <div class="customer-heading">
+
+                <i class="fa-solid fa-users"></i>
+
+                <div>
+                    <h2>Customer List</h2>
+                    <p>View and manage all registered customers</p>
+                </div>
+
+            </div>
+
+
+            <!-- Customer Table -->
+            <div class="customer-table-container">
+
+                <table class="customer-table">
+
+                    <thead>
+                    <tr>
+                        <th>Customer No.</th>
+                        <th>Customer Name</th>
+                        <th>Contact Person</th>
+                        <th>Phone</th>
+                        <th>City</th>
+                        <th>Country</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="customerTableBody">
+
+                    <tr>
+                        <td colspan="7" class="customer-message">
+                            Loading customers...
+                        </td>
+                    </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- Customer Pagination -->
+            <div class="customer-pagination"
+                 id="customerPagination">
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- Customer JavaScript -->
+<script th:src="@{/js/customer.js}"></script>
+
+</body>
+</html>
