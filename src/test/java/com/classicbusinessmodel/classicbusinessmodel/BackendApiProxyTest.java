@@ -1,7 +1,6 @@
 package com.classicbusinessmodel.classicbusinessmodel;
 
 import com.classicbusinessmodel.classicbusinessmodel.api.BackendApiClient;
-import com.classicbusinessmodel.classicbusinessmodel.api.BackendApiProxyController;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(BackendApiProxyController.class)
+@WebMvcTest(BackendApiClient.class)
 @Import(BackendApiProxyTest.MockGatewayConfig.class)
 class BackendApiProxyTest {
 
@@ -122,6 +121,65 @@ class BackendApiProxyTest {
 		mockMvc.perform(get("/api/v1/customers").param("page", "0"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].customerName").value("Atelier Graphique"));
+
+		mockServer.verify();
+	}
+
+	@Test
+	void proxiesAllEmployeeCrudAndDropdownApisForInlineHtmlJs() throws Exception {
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/get-all?page=0&size=5&keyword=Sales"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("{\"content\":[{\"employeeNumber\":1002}]}", MediaType.APPLICATION_JSON));
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/1002"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("{\"employeeNumber\":1002,\"firstName\":\"Diane\"}", MediaType.APPLICATION_JSON));
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/add"))
+				.andExpect(method(HttpMethod.POST))
+				.andExpect(content().contentType(MediaType.APPLICATION_JSON))
+				.andRespond(withSuccess("{\"employeeNumber\":1703}", MediaType.APPLICATION_JSON));
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/1002"))
+				.andExpect(method(HttpMethod.PUT))
+				.andExpect(content().contentType(MediaType.APPLICATION_JSON))
+				.andRespond(withSuccess("{\"employeeNumber\":1002}", MediaType.APPLICATION_JSON));
+
+		mockServer.expect(requestTo("http://localhost:5000/api/v1/employees/managers"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("[{\"employeeNumber\":1002,\"managerName\":\"Diane Murphy\"}]", MediaType.APPLICATION_JSON));
+
+		mockServer.expect(requestTo("http://localhost:5000/api/offices"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("[{\"officeCode\":\"1\",\"city\":\"San Francisco\"}]", MediaType.APPLICATION_JSON));
+
+		mockMvc.perform(get("/api/v1/employees/get-all").param("page", "0").param("size", "5").param("keyword", "Sales"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].employeeNumber").value(1002));
+
+		mockMvc.perform(get("/api/v1/employees/1002"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.firstName").value("Diane"));
+
+		mockMvc.perform(post("/api/v1/employees/add")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"firstName\":\"Aarav\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.employeeNumber").value(1703));
+
+		mockMvc.perform(put("/api/v1/employees/1002")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"employeeNumber\":1002,\"firstName\":\"Diane\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.employeeNumber").value(1002));
+
+		mockMvc.perform(get("/api/v1/employees/managers"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].managerName").value("Diane Murphy"));
+
+		mockMvc.perform(get("/api/offices"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].city").value("San Francisco"));
 
 		mockServer.verify();
 	}

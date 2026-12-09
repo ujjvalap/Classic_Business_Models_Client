@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>ClassicModels - Customer Details</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-view.css}">
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+
+        <a th:href="@{/}" class="logo">
+            <i class="fa-solid fa-car-side"></i>
+            <span>ClassicModels</span>
+        </a>
+
+        <nav>
+            <a th:href="@{/}" class="nav-home">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-box"></i>
+                <span>Products</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-clipboard-list"></i>
+                <span>Orders</span>
+            </a>
+
+            <a th:href="@{/customer-list}" class="active">
+                <i class="fa-solid fa-users"></i>
+                <span>Customers</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-user-tie"></i>
+                <span>Employees</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-building"></i>
+                <span>Offices</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Payments</span>
+            </a>
+        </nav>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+
+        <header class="dashboard-header">
+            <h3>ClassicModels - Customer Details</h3>
+        </header>
+
+        <section class="customer-view-section">
+
+            <!-- Page Heading -->
+            <div class="customer-view-heading">
+                <div>
+                    <h2>
+                        <i class="fa-solid fa-user"></i>
+                        Customer Details
+                    </h2>
+                    <p>Complete information, orders and payment history</p>
+                </div>
+
+                <a th:href="@{/customer-list}" class="customer-back-btn">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    Back to Customers
+                </a>
+            </div>
+
+            <!-- Loading / Error Message -->
+            <div id="customerDetailsMessage">
+                Loading customer details...
+            </div>
+
+            <!-- Customer Details Content -->
+            <div id="customerDetailsContent" hidden>
+
+                <!-- Customer Information -->
+                <div class="customer-detail-card">
+                    <h3><i class="fa-solid fa-address-card"></i> Customer Information</h3>
+
+                    <div class="customer-detail-grid">
+                        <div><label>Customer Number</label><p id="customerNumber">—</p></div>
+                        <div><label>Customer Name</label><p id="customerName">—</p></div>
+                        <div><label>Contact First Name</label><p id="contactFirstName">—</p></div>
+                        <div><label>Contact Last Name</label><p id="contactLastName">—</p></div>
+                        <div><label>Phone</label><p id="phone">—</p></div>
+                        <div><label>Address Line 1</label><p id="addressLine1">—</p></div>
+                        <div><label>Address Line 2</label><p id="addressLine2">—</p></div>
+                        <div><label>City</label><p id="city">—</p></div>
+                        <div><label>State</label><p id="state">—</p></div>
+                        <div><label>Postal Code</label><p id="postalCode">—</p></div>
+                        <div><label>Country</label><p id="country">—</p></div>
+                        <div><label>Credit Limit</label><p id="creditLimit">—</p></div>
+                    </div>
+                </div>
+
+                <!-- Sales Representative -->
+                <div class="customer-detail-card">
+                    <h3><i class="fa-solid fa-user-tie"></i> Sales Representative</h3>
+
+                    <div id="salesRepresentativeContent">
+                        <p>No sales representative assigned.</p>
+                    </div>
+                </div>
+
+                <!-- Orders and Products -->
+                <div class="customer-detail-card">
+                    <h3><i class="fa-solid fa-box-open"></i> Orders & Purchased Products</h3>
+
+                    <div id="customerOrders">
+                        <p>No orders found.</p>
+                    </div>
+                </div>
+
+                <!-- Payment History -->
+                <div class="customer-detail-card">
+                    <h3><i class="fa-solid fa-credit-card"></i> Payment History</h3>
+
+                    <div class="customer-table-container">
+                        <table class="customer-table">
+                            <thead>
+                            <tr>
+                                <th>Check Number</th>
+                                <th>Payment Date</th>
+                                <th>Amount</th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="customerPayments">
+                            <tr>
+                                <td colspan="3" class="customer-message">
+                                    No payments found.
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script th:src="@{/js/customer-view.js}"></script>
+
+</body>
+</html>

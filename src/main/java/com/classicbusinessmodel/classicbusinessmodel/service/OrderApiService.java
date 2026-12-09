@@ -120,7 +120,6 @@ public class OrderApiService {
     }
 
     // 8. Get complete order data for Edit and View popups
-
     public Map<String, Object> getCompleteOrder(
             Integer orderNumber) {
 
