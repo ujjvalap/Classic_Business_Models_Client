@@ -1,505 +1,374 @@
-
 package com.classicbusinessmodel.classicbusinessmodel.controller;
 
-import com.classicbusinessmodel.classicbusinessmodel.dto.OrderDto;
-import com.classicbusinessmodel.classicbusinessmodel.dto.OrderPageDto;
 import com.classicbusinessmodel.classicbusinessmodel.dto.CreateOrderRequest;
+import com.classicbusinessmodel.classicbusinessmodel.dto.OrderDto;
 import com.classicbusinessmodel.classicbusinessmodel.dto.OrderItemRequest;
+import com.classicbusinessmodel.classicbusinessmodel.dto.OrderPageDto;
 import com.classicbusinessmodel.classicbusinessmodel.service.OrderApiService;
-
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashSet;
-import java.util.Locale;
 
+/**
+ * Pure Spring MVC controller for Order Management (zero JavaScript required).
+ */
 @Controller
 public class OrderPageController {
 
+    private static final int PAGE_SIZE = 10;
+    private static final int MAX_ITEMS = 256;
+    private static final List<String> ORDER_STATUSES = List.of(
+            "In Process", "Shipped", "Cancelled", "Resolved", "On Hold", "Disputed");
+
     private final OrderApiService orderApiService;
 
-    public OrderPageController(
-            OrderApiService orderApiService) {
-
+    public OrderPageController(OrderApiService orderApiService) {
         this.orderApiService = orderApiService;
     }
 
-
-    // =====================================
-    // 1. ORDER MANAGEMENT PAGE
-    // =====================================
-
     @GetMapping("/orders")
     public String orders(
-
-            @RequestParam(
-                    name = "page",
-                    defaultValue = "0")
-            int page,
-
-            @RequestParam(
-                    name = "orderNumber",
-                    required = false)
-            Integer orderNumber,
-
-            @RequestParam(
-                    name = "status",
-                    defaultValue = "")
-            String status,
-
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "orderNumber", required = false) Integer orderNumber,
+            @RequestParam(name = "status", defaultValue = "") String status,
+            @RequestParam(name = "modal", required = false) String modal,
+            @RequestParam(name = "editOrder", required = false) Integer editOrder,
             Model model) {
 
-        int size = 10;
+        loadOrderTable(page, orderNumber, status, model);
+        model.addAttribute("statuses", ORDER_STATUSES);
 
-        page = Math.max(0, page);
+        if ("view".equalsIgnoreCase(modal) && editOrder != null) {
+            prepareViewModal(editOrder, model);
+        } else if ("add".equalsIgnoreCase(modal)) {
+            prepareAddModal(model);
+        } else if ("edit".equalsIgnoreCase(modal) && editOrder != null) {
+            prepareEditModal(editOrder, model);
+        }
+        return "order/order-list";
+    }
 
-        List<OrderDto> orders;
+    @PostMapping("/orders/save")
+    public String saveOrder(
+            @ModelAttribute("orderForm") CreateOrderRequest orderForm,
+            @RequestParam(name = "isEdit", defaultValue = "false") boolean isEdit,
+            @RequestParam(name = "existingCount", defaultValue = "0") int existingCount,
+            @RequestParam(name = "formAction", defaultValue = "save") String formAction,
+            @RequestParam(name = "filterPage", defaultValue = "0") int filterPage,
+            @RequestParam(name = "filterOrderNumber", required = false) Integer filterOrderNumber,
+            @RequestParam(name = "filterStatus", defaultValue = "") String filterStatus,
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
-        // Search by Order Number
+        ensureAtLeastOneItem(orderForm);
 
-        if (orderNumber != null) {
-
-            orders = List.of();
-
-            try {
-
-                OrderDto order =
-                        orderApiService.getOrderById(
-                                orderNumber);
-
-                if (order != null &&
-                        (status.isBlank() ||
-                                status.equalsIgnoreCase(
-                                        order.getStatus()))) {
-
-                    orders = List.of(order);
-                }
-
-            } catch (HttpClientErrorException.NotFound e) {
-
-                orders = List.of();
+        if ("addItem".equals(formAction)) {
+            if (orderForm.getItems().size() >= MAX_ITEMS) {
+                return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                        filterStatus, "Maximum 256 product rows allowed.", model);
             }
-
-            model.addAttribute("currentPage", 0);
-
-            model.addAttribute(
-                    "totalPages",
-                    orders.isEmpty() ? 0 : 1);
-
-            model.addAttribute(
-                    "totalElements",
-                    orders.size());
-
-        } else {
-
-            OrderPageDto orderPage;
-
-            // Filter by Status
-
-            if (!status.isBlank()) {
-
-                orderPage =
-                        orderApiService.getOrdersByStatus(
-                                status, page, size);
-
-            } else {
-
-                // Fetch Paginated Orders
-
-                orderPage =
-                        orderApiService.getPaginatedOrders(
-                                page, size);
-            }
-
-            orders = orderPage.getContent() == null
-                    ? List.of()
-                    : orderPage.getContent();
-
-            model.addAttribute(
-                    "currentPage",
-                    orderPage.getPage().getNumber());
-
-            model.addAttribute(
-                    "totalPages",
-                    orderPage.getPage().getTotalPages());
-
-            model.addAttribute(
-                    "totalElements",
-                    orderPage.getPage().getTotalElements());
+            orderForm.getItems().add(newDefaultItem());
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, null, model);
         }
 
-        // Calculate Order Totals
+        if (formAction.startsWith("removeItem:")) {
+            int idx = parseIndex(formAction.substring("removeItem:".length()));
+            if (idx >= existingCount && idx >= 0 && idx < orderForm.getItems().size() && orderForm.getItems().size() > 1) {
+                orderForm.getItems().remove(idx);
+            }
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, null, model);
+        }
 
-        orderApiService.populateOrderTotals(orders);
+        if (orderForm.getComments() != null && orderForm.getComments().isBlank()) {
+            orderForm.setComments(null);
+        }
+
+        String validationError = validateOrder(orderForm);
+        if (validationError != null) {
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, validationError, model);
+        }
+
+        try {
+            if (isEdit) {
+                orderApiService.updateOrder(orderForm.getOrderNumber(), orderForm);
+                orderApiService.updateOrderItems(orderForm.getOrderNumber(), orderForm);
+            } else {
+                orderApiService.createOrder(orderForm);
+            }
+            redirectAttributes.addFlashAttribute("successMessage",
+                    isEdit ? "Order updated successfully!" : "Order created successfully!");
+            return "redirect:/orders?orderNumber=" + orderForm.getOrderNumber();
+        } catch (HttpClientErrorException.Conflict e) {
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, "Order number already exists.", model);
+        } catch (HttpClientErrorException.NotFound e) {
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, "Order not found.", model);
+        } catch (HttpClientErrorException e) {
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, "Invalid order information. Check customer and product codes.", model);
+        } catch (RestClientException e) {
+            return reopenFormModal(orderForm, isEdit, existingCount, filterPage, filterOrderNumber,
+                    filterStatus, "Unable to confirm order save. Check backend connection and retry.", model);
+        }
+    }
+
+    private void loadOrderTable(int page, Integer orderNumber, String status, Model model) {
+        int safePage = Math.max(0, page);
+        List<OrderDto> orders = List.of();
+        int currentPage = 0;
+        int totalPages = 0;
+        long totalElements = 0;
+
+        try {
+            if (orderNumber != null) {
+                try {
+                    OrderDto order = orderApiService.getOrderById(orderNumber);
+                    if (order != null && (status.isBlank() || status.equalsIgnoreCase(order.getStatus()))) {
+                        orders = List.of(order);
+                    }
+                } catch (HttpClientErrorException.NotFound ignored) {
+                    orders = List.of();
+                }
+                totalPages = orders.isEmpty() ? 0 : 1;
+                totalElements = orders.size();
+            } else {
+                OrderPageDto orderPage = !status.isBlank()
+                        ? orderApiService.getOrdersByStatus(status, safePage, PAGE_SIZE)
+                        : orderApiService.getPaginatedOrders(safePage, PAGE_SIZE);
+                if (orderPage != null) {
+                    orders = orderPage.getContent() == null ? List.of() : orderPage.getContent();
+                    currentPage = orderPage.getPage().getNumber();
+                    totalPages = orderPage.getPage().getTotalPages();
+                    totalElements = orderPage.getPage().getTotalElements();
+                }
+            }
+            orderApiService.populateOrderTotals(orders);
+        } catch (Exception ex) {
+            model.addAttribute("pageError", "Unable to load orders. Check backend connection at "
+                    + orderApiService.getBackendUrl() + ".");
+        }
 
         model.addAttribute("orders", orders);
-
-        model.addAttribute(
-                "searchOrderNumber", orderNumber);
-
-        model.addAttribute(
-                "selectedStatus", status);
-
-        return "Orders";
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("totalElements", totalElements);
+        model.addAttribute("searchOrderNumber", orderNumber);
+        model.addAttribute("selectedStatus", status);
     }
 
-
-    // =====================================
-    // 2. FETCH DATA FOR EDIT AND VIEW POPUPS
-    // =====================================
-
-    @GetMapping("/orders/data/{orderNumber}")
-    @ResponseBody
-    public ResponseEntity<?> getOrderData(
-
-            @PathVariable("orderNumber")
-            Integer orderNumber) {
-
+    private void prepareViewModal(Integer orderNumber, Model model) {
         try {
-
-            Map<String, Object> orderData =
-                    orderApiService.getCompleteOrder(
-                            orderNumber);
-
-            return ResponseEntity.ok(orderData);
-
-        } catch (HttpClientErrorException.NotFound e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.NOT_FOUND)
-                    .body(Map.of(
-                            "message",
-                            "Order not found."));
-
-        } catch (RestClientException e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.BAD_GATEWAY)
-                    .body(Map.of(
-                            "message",
-                            "Unable to fetch order details."));
+            Map<String, Object> complete = orderApiService.getCompleteOrder(orderNumber);
+            Object rawOrder = complete.get("order");
+            if (rawOrder instanceof OrderDto order) {
+                List<?> rawItems = complete.get("items") instanceof List<?> list ? list : List.of();
+                List<OrderItemRequest> items = new ArrayList<>();
+                for (Object itemObj : rawItems) {
+                    if (itemObj instanceof OrderItemRequest item) {
+                        items.add(item);
+                    }
+                }
+                model.addAttribute("modalMode", "view");
+                model.addAttribute("viewOrder", order);
+                model.addAttribute("viewItems", items);
+                model.addAttribute("viewLineTotals", buildLineTotals(items));
+                model.addAttribute("viewGrandTotal", orderApiService.calculateGrandTotal(items));
+                return;
+            }
+        } catch (Exception ex) {
+            model.addAttribute("pageError", "Unable to load order #" + orderNumber + " details.");
         }
     }
 
+    private void prepareAddModal(Model model) {
+        CreateOrderRequest form = new CreateOrderRequest();
+        form.setOrderDate(LocalDate.now());
+        form.setStatus("In Process");
+        form.getItems().add(newDefaultItem());
+        setFormModalAttributes(form, false, 0, null, model);
+    }
 
-    // =====================================
-    // 3. CREATE ORDER FROM ADD POPUP
-    // =====================================
-
-    @PostMapping("/orders/create")
-    @ResponseBody
-    public ResponseEntity<?> createOrder(
-
-            @RequestBody CreateOrderRequest request) {
-
-        String validationError = validateOrder(request);
-
-        if (validationError != null) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "message",
-                            validationError));
-        }
-
+    private void prepareEditModal(Integer orderNumber, Model model) {
         try {
+            Map<String, Object> complete = orderApiService.getCompleteOrder(orderNumber);
+            if (!(complete.get("order") instanceof OrderDto order)) {
+                model.addAttribute("pageError", "Order #" + orderNumber + " was not found.");
+                return;
+            }
+            CreateOrderRequest form = new CreateOrderRequest();
+            form.setOrderNumber(order.getOrderNumber());
+            form.setCustomerNumber(order.getCustomerNumber());
+            form.setOrderDate(order.getOrderDate());
+            form.setRequiredDate(order.getRequiredDate());
+            form.setShippedDate(order.getShippedDate());
+            form.setStatus(order.getStatus());
+            form.setComments(order.getComments());
 
-            orderApiService.createOrder(request);
-
-            return ResponseEntity.status(
-                            HttpStatus.CREATED)
-                    .body(Map.of(
-                            "message",
-                            "Order created successfully!",
-                            "orderNumber",
-                            request.getOrderNumber()));
-
-        } catch (HttpClientErrorException.Conflict e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.CONFLICT)
-                    .body(Map.of(
-                            "message",
-                            "Order number already exists."));
-
-        } catch (HttpClientErrorException e) {
-
-            return ResponseEntity.status(e.getStatusCode())
-                    .body(Map.of(
-                            "message",
-                            "Invalid order information. "
-                                    + "Check customer and product codes."));
-
-        } catch (RestClientException e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.BAD_GATEWAY)
-                    .body(Map.of(
-                            "message",
-                            "Unable to confirm order creation. "
-                                    + "Check the order list before retrying."));
+            List<OrderItemRequest> items = new ArrayList<>();
+            if (complete.get("items") instanceof List<?> list) {
+                for (Object obj : list) {
+                    if (obj instanceof OrderItemRequest item) {
+                        items.add(item);
+                    }
+                }
+            }
+            int existingCount = items.size();
+            if (items.isEmpty()) {
+                items.add(newDefaultItem());
+            }
+            form.setItems(items);
+            setFormModalAttributes(form, true, existingCount, null, model);
+        } catch (Exception ex) {
+            model.addAttribute("pageError", "Unable to load order #" + orderNumber + " for editing.");
         }
     }
 
-
-    // =====================================
-    // 4. UPDATE ORDER FROM EDIT POPUP
-    // =====================================
-
-    @PutMapping("/orders/update/{orderNumber}")
-    @ResponseBody
-    public ResponseEntity<?> updateOrder(
-
-            @PathVariable("orderNumber")
-            Integer orderNumber,
-
-            @RequestBody CreateOrderRequest request) {
-
-        if (request == null ||
-                !orderNumber.equals(
-                        request.getOrderNumber())) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "message",
-                            "Order number cannot be changed."));
-        }
-
-        String validationError = validateOrder(request);
-
-        if (validationError != null) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "message",
-                            validationError));
-        }
-
-        // Update order information first
-
-        try {
-
-            orderApiService.updateOrder(
-                    orderNumber, request);
-
-        } catch (HttpClientErrorException.NotFound e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.NOT_FOUND)
-                    .body(Map.of(
-                            "message",
-                            "Order not found."));
-
-        } catch (HttpClientErrorException e) {
-
-            return ResponseEntity.status(e.getStatusCode())
-                    .body(Map.of(
-                            "message",
-                            "Invalid order information."));
-
-        } catch (RestClientException e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.BAD_GATEWAY)
-                    .body(Map.of(
-                            "message",
-                            "Unable to confirm order update. "
-                                    + "Check the current order before retrying."));
-        }
-
-        // Update associated order products
-
-        try {
-
-            orderApiService.updateOrderItems(
-                    orderNumber, request);
-
-        } catch (RestClientException e) {
-
-            return ResponseEntity.status(
-                            HttpStatus.BAD_GATEWAY)
-                    .body(Map.of(
-                            "message",
-                            "Order information was updated, "
-                                    + "but the product update could not "
-                                    + "be confirmed. Reopen the order "
-                                    + "before retrying."));
-        }
-
-        return ResponseEntity.ok(Map.of(
-                "message",
-                "Order updated successfully!",
-                "orderNumber",
-                orderNumber));
+    private String reopenFormModal(
+            CreateOrderRequest orderForm,
+            boolean isEdit,
+            int existingCount,
+            int filterPage,
+            Integer filterOrderNumber,
+            String filterStatus,
+            String error,
+            Model model) {
+        loadOrderTable(filterPage, filterOrderNumber, filterStatus, model);
+        model.addAttribute("statuses", ORDER_STATUSES);
+        setFormModalAttributes(orderForm, isEdit, existingCount, error, model);
+        return "order/order-list";
     }
 
+    private void setFormModalAttributes(
+            CreateOrderRequest form,
+            boolean isEdit,
+            int existingCount,
+            String modalError,
+            Model model) {
+        model.addAttribute("modalMode", isEdit ? "edit" : "add");
+        model.addAttribute("isEdit", isEdit);
+        model.addAttribute("existingCount", existingCount);
+        model.addAttribute("orderForm", form);
+        model.addAttribute("rowTotals", buildLineTotals(form.getItems()));
+        model.addAttribute("formGrandTotal", orderApiService.calculateGrandTotal(form.getItems()));
+        model.addAttribute("modalError", modalError);
+    }
 
-    // =====================================
-    // 5. ORDER VALIDATION
-    // =====================================
+    private List<BigDecimal> buildLineTotals(List<OrderItemRequest> items) {
+        List<BigDecimal> totals = new ArrayList<>();
+        if (items != null) {
+            for (OrderItemRequest item : items) {
+                totals.add(orderApiService.calculateLineTotal(item));
+            }
+        }
+        return totals;
+    }
 
-    private String validateOrder(
-            CreateOrderRequest request) {
+    private void ensureAtLeastOneItem(CreateOrderRequest form) {
+        if (form.getItems() == null) {
+            form.setItems(new ArrayList<>());
+        }
+        if (form.getItems().isEmpty()) {
+            form.getItems().add(newDefaultItem());
+        }
+    }
 
+    private OrderItemRequest newDefaultItem() {
+        OrderItemRequest item = new OrderItemRequest();
+        item.setQuantityOrdered(1);
+        return item;
+    }
+
+    private int parseIndex(String raw) {
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
+
+    private String validateOrder(CreateOrderRequest request) {
         if (request == null) {
-
             return "Order information is required.";
         }
-
-        // Validate Order Number
-
-        if (request.getOrderNumber() == null ||
-                request.getOrderNumber() <= 0) {
-
+        if (request.getOrderNumber() == null || request.getOrderNumber() <= 0) {
             return "Enter a valid order number.";
         }
-
-        // Validate Customer Number
-
-        if (request.getCustomerNumber() == null ||
-                request.getCustomerNumber() <= 0) {
-
+        if (request.getCustomerNumber() == null || request.getCustomerNumber() <= 0) {
             return "Enter a valid customer number.";
         }
-
-        // Validate Order Date
-
         if (request.getOrderDate() == null) {
-
             return "Order date is required.";
         }
-
-        // Validate Required Date
-
         if (request.getRequiredDate() == null) {
-
             return "Required date is required.";
         }
-
-        if (request.getRequiredDate()
-                .isBefore(request.getOrderDate())) {
-
+        if (request.getRequiredDate().isBefore(request.getOrderDate())) {
             return "Required date cannot be before order date.";
         }
-
-        // Validate Shipped Date
-
-        if (request.getShippedDate() != null &&
-                request.getShippedDate()
-                        .isBefore(request.getOrderDate())) {
-
+        if (request.getShippedDate() != null && request.getShippedDate().isBefore(request.getOrderDate())) {
             return "Shipped date cannot be before order date.";
         }
-
-        // Validate Status
-
-        List<String> validStatuses = List.of(
-
-                "Shipped",
-                "In Process",
-                "Cancelled",
-                "Resolved",
-                "On Hold",
-                "Disputed"
-        );
-
-        if (request.getStatus() == null ||
-                !validStatuses.contains(
-                        request.getStatus())) {
-
+        if (request.getStatus() == null || !ORDER_STATUSES.contains(request.getStatus())) {
             return "Select a valid order status.";
         }
-
-        if ("Shipped".equals(request.getStatus()) &&
-                request.getShippedDate() == null) {
-
+        if ("Shipped".equals(request.getStatus()) && request.getShippedDate() == null) {
             return "Shipped date is required for shipped orders.";
         }
-
-        // Validate Product List
-
-        if (request.getItems() == null ||
-                request.getItems().isEmpty()) {
-
+        if (request.getItems() == null || request.getItems().isEmpty()) {
             return "Add at least one product.";
         }
-
-        if (request.getItems().size() > 256) {
-
+        if (request.getItems().size() > MAX_ITEMS) {
             return "Maximum 256 products are allowed.";
         }
+        return validateOrderItems(request.getItems());
+    }
 
+    private String validateOrderItems(List<OrderItemRequest> items) {
         Set<String> productCodes = new HashSet<>();
-
-        // Validate Individual Products
-
-        for (OrderItemRequest item : request.getItems()) {
-
-            if (item == null ||
-                    item.getProductCode() == null ||
-                    item.getProductCode().isBlank()) {
-
+        for (OrderItemRequest item : items) {
+            if (item == null || item.getProductCode() == null || item.getProductCode().isBlank()) {
                 return "Product code is required.";
             }
-
-            String productCode =
-                    item.getProductCode().trim();
-
+            String productCode = item.getProductCode().trim();
             item.setProductCode(productCode);
-
             if (productCode.length() > 15) {
-
                 return "Product code cannot exceed 15 characters.";
             }
-
-            // Prevent Duplicate Products
-
-            if (!productCodes.add(
-                    productCode.toUpperCase(Locale.ROOT))) {
-
-                return "Duplicate product code: "
-                        + productCode;
+            if (!productCodes.add(productCode.toUpperCase(Locale.ROOT))) {
+                return "Duplicate product code: " + productCode;
             }
-
-            // Validate Quantity
-
-            if (item.getQuantityOrdered() == null ||
-                    item.getQuantityOrdered() <= 0) {
-
+            if (item.getQuantityOrdered() == null || item.getQuantityOrdered() <= 0) {
                 return "Quantity must be greater than zero.";
             }
-
-            // Validate Price
-
-            if (item.getPriceEach() == null ||
-                    item.getPriceEach()
-                            .compareTo(BigDecimal.ZERO) <= 0) {
-
+            if (item.getPriceEach() == null || item.getPriceEach().compareTo(BigDecimal.ZERO) <= 0) {
                 return "Price must be greater than zero.";
             }
-
-            if (item.getPriceEach()
-                    .stripTrailingZeros().scale() > 2) {
-
+            if (item.getPriceEach().stripTrailingZeros().scale() > 2) {
                 return "Price can have maximum two decimal places.";
             }
-
-            if (item.getPriceEach().compareTo(
-                    new BigDecimal("99999999.99")) > 0) {
-
+            if (item.getPriceEach().compareTo(new BigDecimal("99999999.99")) > 0) {
                 return "Price exceeds the allowed limit.";
             }
         }
-
         return null;
     }
 }

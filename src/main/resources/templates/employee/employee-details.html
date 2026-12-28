@@ -4,19 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Office Details</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet">
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet"
-          href="../../static/css/employee-layout.css"
-          th:href="@{/css/employee-layout.css}">
-    <link rel="stylesheet"
-          href="../../static/css/employee-details.css"
-          th:href="@{/css/employee-details.css}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
+    <link rel="stylesheet" th:href="@{/css/employee-details.css}">
 </head>
 
 <body>
@@ -28,9 +21,7 @@
 
     <!-- CONTENT -->
     <main class="content">
-        <section id="officeDetailsSection"
-                 class="panel-card"
-                 th:attr="data-employee-id=${employeeId}">
+        <section class="panel-card">
 
             <div class="section-header">
                 <div class="header-title-wrap">
@@ -43,7 +34,7 @@
                     </div>
                 </div>
 
-                <a href="employee-list.html" th:href="@{/employees}" class="btn btn-back">
+                <a th:href="@{/employees}" class="btn btn-back">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>Back</span>
                 </a>
@@ -57,88 +48,67 @@
                         <i class="fa-solid fa-building"></i>
                     </div>
 
-                    <h2 id="officeProfileName">Loading...</h2>
+                    <h2 th:text="${officeFound ? (!#strings.isEmpty(office.city) ? office.city : 'Office Location') : 'Office Details Not Found'}">
+                        Office Location
+                    </h2>
 
-                    <span id="officeProfileBadge" class="job-badge">--</span>
+                    <span class="job-badge"
+                          th:text="${officeFound ? (!#strings.isEmpty(office.territory) ? office.territory : (!#strings.isEmpty(office.country) ? office.country : 'Office')) : '--'}">
+                        --
+                    </span>
                 </div>
 
-                <!-- RIGHT OFFICE INFORMATION CARD -->
-                <div id="officeDetailsCard" class="information-card">
-                    <div class="info-card-header">
-                        Office Information
-                    </div>
+                <!-- RIGHT OFFICE INFORMATION CARD (Zero PK/FK shown) -->
+                <div class="information-card">
+                    <div class="info-card-header">Office Information</div>
 
                     <div class="info-list">
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-city"></i>
-                                City
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-city"></i> City</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailCity">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.city) ? office.city : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-phone-volume"></i>
-                                Phone
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-phone-volume"></i> Phone</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailPhone">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.phone) ? office.phone : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-location-dot"></i>
-                                Address Line 1
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-location-dot"></i> Address Line 1</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailAddress1">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.addressLine1) ? office.addressLine1 : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-map-pin"></i>
-                                Address Line 2
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-map-pin"></i> Address Line 2</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailAddress2">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.addressLine2) ? office.addressLine2 : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-map"></i>
-                                State
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-map"></i> State</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailState">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.state) ? office.state : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-globe"></i>
-                                Country
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-globe"></i> Country</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailCountry">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.country) ? office.country : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-solid fa-mail-bulk"></i>
-                                Postal Code
-                            </span>
+                            <span class="info-label"><i class="fa-solid fa-mail-bulk"></i> Postal Code</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailPostalCode">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.postalCode) ? office.postalCode : '--'}">--</strong>
                         </div>
 
                         <div class="info-row">
-                            <span class="info-label">
-                                <i class="fa-regular fa-compass"></i>
-                                Territory
-                            </span>
+                            <span class="info-label"><i class="fa-regular fa-compass"></i> Territory</span>
                             <span class="info-colon">:</span>
-                            <strong id="officeDetailTerritory">--</strong>
+                            <strong th:text="${!#strings.isEmpty(office.territory) ? office.territory : '--'}">--</strong>
                         </div>
                     </div>
                 </div>
@@ -146,156 +116,13 @@
             </div>
 
             <div class="details-actions">
-                <a href="employee-list.html"
-                   th:href="@{/employees}"
-                   class="btn btn-secondary">
-                    Back to List
-                </a>
+                <a th:href="@{/employees}" class="btn btn-secondary">Back to List</a>
             </div>
 
         </section>
     </main>
 
 </div>
-
-<!-- Inline JavaScript inside HTML: Simple API Calls to Load Selected Employee's Office Details -->
-<script th:inline="none">
-(function () {
-    const OFFICE_VIEW_API = {
-        employeeById: function (id) {
-            return "/api/v1/employees/" + encodeURIComponent(id);
-        },
-        employeeList: function () {
-            return "/api/v1/employees/get-all?page=0&size=200";
-        },
-        offices: function () {
-            return "/api/offices";
-        },
-        officeByCode: function (code) {
-            return "/api/offices/" + encodeURIComponent(code);
-        }
-    };
-
-    const $ = function (id) {
-        return document.getElementById(id);
-    };
-
-    const section = $("officeDetailsSection");
-    const pathId = window.location.pathname.split("/").filter(Boolean).pop();
-    const employeeId = (section && section.getAttribute("data-employee-id")) || (/^\d+$/.test(pathId) ? pathId : "");
-
-    async function fetchJsonSafe(url) {
-        const res = await fetch(url, { headers: { "Accept": "application/json" } });
-        if (!res.ok) {
-            return null;
-        }
-        return res.json();
-    }
-
-    function unwrapList(payload) {
-        if (Array.isArray(payload)) {
-            return payload;
-        }
-        if (payload && Array.isArray(payload.content)) {
-            return payload.content;
-        }
-        if (payload && Array.isArray(payload.data)) {
-            return payload.data;
-        }
-        return [];
-    }
-
-    function unwrapObject(payload) {
-        if (!payload || typeof payload !== "object") {
-            return null;
-        }
-        return (payload.data && typeof payload.data === "object") ? payload.data : payload;
-    }
-
-    function cleanText(val) {
-        if (val == null) {
-            return "";
-        }
-        const s = String(val).trim();
-        return (s === "" || s.toLowerCase() === "null") ? "" : s;
-    }
-
-    async function resolveOfficeDetails(emp, fallbackListRow) {
-        let office = (emp.office && typeof emp.office === "object") ? Object.assign({}, emp.office) : {};
-        const officeCode = cleanText(office.officeCode || emp.officeCode || (fallbackListRow && fallbackListRow.officeCode));
-        const officeCity = cleanText(office.city || emp.officeCity || (fallbackListRow && fallbackListRow.officeCity));
-        if (!officeCode && !officeCity) {
-            return office;
-        }
-
-        const offices = unwrapList(await fetchJsonSafe(OFFICE_VIEW_API.offices()));
-        let matched = offices.find(function (o) {
-            const codeMatch = officeCode && cleanText(o.officeCode).toLowerCase() === officeCode.toLowerCase();
-            const cityMatch = officeCity && cleanText(o.city).toLowerCase() === officeCity.toLowerCase();
-            return codeMatch || cityMatch;
-        });
-
-        if (!matched && officeCode) {
-            matched = unwrapObject(await fetchJsonSafe(OFFICE_VIEW_API.officeByCode(officeCode)));
-        }
-
-        if (matched) {
-            office = Object.assign({}, matched, office);
-        }
-        if (!cleanText(office.city) && officeCity) {
-            office.city = officeCity;
-        }
-        return office;
-    }
-
-    function renderOfficeDetails(office) {
-        const city = cleanText(office.city);
-        const country = cleanText(office.country);
-        const territory = cleanText(office.territory);
-        const badgeText = territory || country || "Office";
-
-        $("officeProfileName").textContent = city || "Office Details";
-        $("officeProfileBadge").textContent = badgeText;
-        $("officeDetailCity").textContent = city || "--";
-        $("officeDetailPhone").textContent = cleanText(office.phone) || "--";
-        $("officeDetailAddress1").textContent = cleanText(office.addressLine1) || "--";
-        $("officeDetailAddress2").textContent = cleanText(office.addressLine2) || "--";
-        $("officeDetailState").textContent = cleanText(office.state) || "--";
-        $("officeDetailCountry").textContent = country || "--";
-        $("officeDetailPostalCode").textContent = cleanText(office.postalCode) || "--";
-        $("officeDetailTerritory").textContent = territory || "--";
-    }
-
-    async function loadOfficeDetailsForEmployee(id) {
-        if (!id) {
-            return;
-        }
-        try {
-            const emp = unwrapObject(await fetchJsonSafe(OFFICE_VIEW_API.employeeById(id)));
-            if (!emp || Object.keys(emp).length === 0) {
-                $("officeProfileName").textContent = "Office was not found.";
-                $("officeProfileBadge").textContent = "Not Found";
-                return;
-            }
-
-            let listRow = null;
-            if (!cleanText(emp.officeCode) && !cleanText(emp.officeCity)) {
-                const allRows = unwrapList(await fetchJsonSafe(OFFICE_VIEW_API.employeeList()));
-                listRow = allRows.find(function (r) {
-                    return Number(r.employeeNumber) === Number(id);
-                }) || null;
-            }
-
-            const office = await resolveOfficeDetails(emp, listRow);
-            renderOfficeDetails(office);
-        } catch (ignored) {
-            $("officeProfileName").textContent = "Could not load office details.";
-        }
-    }
-
-    loadOfficeDetailsForEmployee(employeeId);
-})();
-</script>
 
 </body>
 </html>

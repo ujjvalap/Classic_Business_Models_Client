@@ -33,7 +33,7 @@
 
 .search-input-wrap input {
     width: 100%;
-    padding: 11px 48px 11px 42px;
+    padding: 11px 82px 11px 42px;
     border: 1.5px solid var(--border-color);
     border-radius: 10px;
     font-size: 14px;
@@ -46,6 +46,26 @@
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(33, 114, 255, 0.14);
+}
+
+.search-clear-btn {
+    position: absolute;
+    right: 42px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: #f1f5f9;
+    transition: background 0.15s, color 0.15s;
+}
+
+.search-clear-btn:hover {
+    background: #e2e8f0;
+    color: var(--text-heading);
 }
 
 .search-submit-btn {
@@ -108,13 +128,13 @@
     transition: background 0.15s, color 0.15s, opacity 0.15s;
 }
 
-.stepper-btn:hover:not(:disabled) {
+.stepper-btn:hover:not(.is-disabled) {
     background: var(--accent-light);
 }
 
-.stepper-btn:disabled {
+.stepper-btn.is-disabled {
     opacity: 0.45;
-    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .stepper-value {

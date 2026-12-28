@@ -1,19 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>ClassicModels - Customer Details</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet">
-
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
     <link rel="stylesheet" th:href="@{/css/customer.css}">
@@ -52,31 +46,67 @@
                 </a>
             </div>
 
-            <!-- Loading / Error Message -->
-            <div id="customerDetailsMessage">
-                Loading customer details...
+            <!-- Error Message when Customer Not Found -->
+            <div th:if="${!detailsFound}" id="customerDetailsMessage" th:text="${loadError ?: 'Customer not found.'}">
+                Customer not found.
             </div>
 
             <!-- Customer Details Content -->
-            <div id="customerDetailsContent" hidden>
+            <div th:if="${detailsFound}">
 
                 <!-- Customer Information -->
                 <div class="customer-detail-card">
                     <h3><i class="fa-solid fa-address-card"></i> Customer Information</h3>
 
                     <div class="customer-detail-grid">
-                        <div><label>Customer Number</label><p id="customerNumber">—</p></div>
-                        <div><label>Customer Name</label><p id="customerName">—</p></div>
-                        <div><label>Contact First Name</label><p id="contactFirstName">—</p></div>
-                        <div><label>Contact Last Name</label><p id="contactLastName">—</p></div>
-                        <div><label>Phone</label><p id="phone">—</p></div>
-                        <div><label>Address Line 1</label><p id="addressLine1">—</p></div>
-                        <div><label>Address Line 2</label><p id="addressLine2">—</p></div>
-                        <div><label>City</label><p id="city">—</p></div>
-                        <div><label>State</label><p id="state">—</p></div>
-                        <div><label>Postal Code</label><p id="postalCode">—</p></div>
-                        <div><label>Country</label><p id="country">—</p></div>
-                        <div><label>Credit Limit</label><p id="creditLimit">—</p></div>
+                        <div>
+                            <label>Customer Number</label>
+                            <p th:text="${customer.effectiveCustomerNumber ?: '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Customer Name</label>
+                            <p th:text="${!#strings.isEmpty(customer.customerName) ? customer.customerName : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Contact First Name</label>
+                            <p th:text="${!#strings.isEmpty(customer.contactFirstName) ? customer.contactFirstName : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Contact Last Name</label>
+                            <p th:text="${!#strings.isEmpty(customer.contactLastName) ? customer.contactLastName : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Phone</label>
+                            <p th:text="${!#strings.isEmpty(customer.phone) ? customer.phone : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Address Line 1</label>
+                            <p th:text="${!#strings.isEmpty(customer.addressLine1) ? customer.addressLine1 : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Address Line 2</label>
+                            <p th:text="${!#strings.isEmpty(customer.addressLine2) ? customer.addressLine2 : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>City</label>
+                            <p th:text="${!#strings.isEmpty(customer.city) ? customer.city : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>State</label>
+                            <p th:text="${!#strings.isEmpty(customer.state) ? customer.state : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Postal Code</label>
+                            <p th:text="${!#strings.isEmpty(customer.postalCode) ? customer.postalCode : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Country</label>
+                            <p th:text="${!#strings.isEmpty(customer.country) ? customer.country : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Credit Limit</label>
+                            <p th:text="${formattedCreditLimit ?: '—'}">—</p>
+                        </div>
                     </div>
                 </div>
 
@@ -84,18 +114,77 @@
                 <div class="customer-detail-card">
                     <h3><i class="fa-solid fa-user-tie"></i> Sales Representative</h3>
 
-                    <div id="salesRepresentativeContent">
-                        <p>No sales representative assigned.</p>
+                    <div th:if="${salesRep != null}" class="customer-detail-grid">
+                        <div>
+                            <label>Employee Number</label>
+                            <p th:text="${salesRep.effectiveEmployeeNumber ?: '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>First Name</label>
+                            <p th:text="${!#strings.isEmpty(salesRep.firstName) ? salesRep.firstName : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Last Name</label>
+                            <p th:text="${!#strings.isEmpty(salesRep.lastName) ? salesRep.lastName : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Email</label>
+                            <p th:text="${!#strings.isEmpty(salesRep.email) ? salesRep.email : '—'}">—</p>
+                        </div>
+                        <div>
+                            <label>Job Title</label>
+                            <p th:text="${!#strings.isEmpty(salesRep.jobTitle) ? salesRep.jobTitle : '—'}">—</p>
+                        </div>
                     </div>
+                    <p th:if="${salesRep == null}">No sales representative assigned.</p>
                 </div>
 
                 <!-- Orders and Products -->
                 <div class="customer-detail-card">
-                    <h3><i class="fa-solid fa-box-open"></i> Orders & Purchased Products</h3>
+                    <h3><i class="fa-solid fa-box-open"></i> Orders &amp; Purchased Products</h3>
 
-                    <div id="customerOrders">
-                        <p>No orders found.</p>
+                    <div th:if="${!#lists.isEmpty(orders)}">
+                        <div class="customer-order-card" th:each="order : ${orders}">
+                            <h4 th:text="${'Order #' + (order.orderNumber ?: '—')}">Order</h4>
+
+                            <div class="customer-detail-grid">
+                                <div><label>Order Date</label><p th:text="${!#strings.isEmpty(order.orderDate) ? order.orderDate : '—'}">—</p></div>
+                                <div><label>Required Date</label><p th:text="${!#strings.isEmpty(order.requiredDate) ? order.requiredDate : '—'}">—</p></div>
+                                <div><label>Shipped Date</label><p th:text="${!#strings.isEmpty(order.shippedDate) ? order.shippedDate : '—'}">—</p></div>
+                                <div><label>Status</label><p th:text="${!#strings.isEmpty(order.status) ? order.status : '—'}">—</p></div>
+                                <div><label>Comments</label><p th:text="${!#strings.isEmpty(order.comments) ? order.comments : '—'}">—</p></div>
+                            </div>
+
+                            <h4>Purchased Products</h4>
+
+                            <div class="customer-table-container">
+                                <table class="customer-table">
+                                    <thead>
+                                    <tr>
+                                        <th>Product Code</th>
+                                        <th>Product Name</th>
+                                        <th>Quantity</th>
+                                        <th>Price Each</th>
+                                        <th>Order Line</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="product : ${order.resolvedProducts}">
+                                        <td th:text="${!#strings.isEmpty(product.resolvedProductCode) ? product.resolvedProductCode : '—'}">—</td>
+                                        <td th:text="${!#strings.isEmpty(product.resolvedProductName) ? product.resolvedProductName : '—'}">—</td>
+                                        <td th:text="${product.quantityOrdered ?: '—'}">—</td>
+                                        <td th:text="${product.formattedPrice ?: '—'}">—</td>
+                                        <td th:text="${product.orderLineNumber ?: '—'}">—</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(order.resolvedProducts)}">
+                                        <td colspan="5">No products found.</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
+                    <p th:if="${#lists.isEmpty(orders)}">No orders found.</p>
                 </div>
 
                 <!-- Payment History -->
@@ -111,12 +200,14 @@
                                 <th>Amount</th>
                             </tr>
                             </thead>
-
-                            <tbody id="customerPayments">
-                            <tr>
-                                <td colspan="3" class="customer-message">
-                                    No payments found.
-                                </td>
+                            <tbody>
+                            <tr th:each="payment : ${payments}">
+                                <td th:text="${!#strings.isEmpty(payment.resolvedCheckNumber) ? payment.resolvedCheckNumber : '—'}">—</td>
+                                <td th:text="${!#strings.isEmpty(payment.paymentDate) ? payment.paymentDate : '—'}">—</td>
+                                <td th:text="${payment.formattedAmount ?: '—'}">—</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(payments)}">
+                                <td colspan="3" class="customer-message">No payments found.</td>
                             </tr>
                             </tbody>
                         </table>
@@ -130,8 +221,6 @@
     </main>
 
 </div>
-
-<script th:src="@{/js/customer-view.js(v=2)}"></script>
 
 </body>
 </html>

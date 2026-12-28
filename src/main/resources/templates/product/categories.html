@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ClassicModels - Product Categories</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
+    <link rel="stylesheet" th:href="@{/css/category.css}">
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    <!-- Sidebar -->
+    <aside th:replace="~{fragments/sidebar :: sidebar('products')}"></aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="dashboard-header">
+            <h3>ClassicModels - Product Categories</h3>
+        </header>
+
+        <section class="category-section">
+
+            <div th:if="${backendNotice != null}" class="category-notice" role="status">
+                <i class="fa-solid fa-circle-info"></i>
+                <span th:text="${backendNotice}">Notice</span>
+            </div>
+
+            <!-- Search Form (Zero JS) -->
+            <form class="category-search" th:action="@{/products}" method="get">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text"
+                       name="search"
+                       th:value="${search}"
+                       placeholder="Search categories...">
+                <button type="submit" class="category-search-btn">Search</button>
+                <a th:if="${!#strings.isEmpty(search)}" th:href="@{/products}" class="category-clear-btn">Clear</a>
+            </form>
+
+            <!-- Category Cards -->
+            <div class="category-grid" th:if="${!#lists.isEmpty(categories)}">
+                <a th:each="cat : ${categories}"
+                   th:href="@{/product-list/{productLine}(productLine=${cat.productLine})}"
+                   class="category-card">
+                    <h4 th:text="${cat.productLine == 'Trucks and Buses' ? 'Trucks & Buses' : cat.productLine}">
+                        Classic Cars
+                    </h4>
+                </a>
+            </div>
+
+            <p th:if="${#lists.isEmpty(categories)}" class="no-categories">
+                No categories found.
+            </p>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

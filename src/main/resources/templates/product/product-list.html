@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ClassicModels - Product List</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
+    <link rel="stylesheet" th:href="@{/css/category.css}">
+    <link rel="stylesheet" th:href="@{/css/products.css}">
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    <!-- Sidebar -->
+    <aside th:replace="~{fragments/sidebar :: sidebar('products')}"></aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="dashboard-header">
+            <h3>
+                ClassicModels -
+                <span th:text="${productLine}">Classic Cars</span>
+            </h3>
+            <a th:href="@{/products}" class="back-categories-link">
+                <i class="fa-solid fa-arrow-left"></i>
+                Categories
+            </a>
+        </header>
+
+        <section class="product-section">
+
+            <!-- Status / Error Messages -->
+            <div th:if="${successMessage != null}" class="product-alert success" role="status">
+                <i class="fa-solid fa-circle-check"></i>
+                <span th:text="${successMessage}">Vehicle saved!</span>
+            </div>
+
+            <div th:if="${pageError != null}" class="product-alert error" role="alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span th:text="${pageError}">Error loading products.</span>
+            </div>
+
+            <!-- Search and Add Button (Zero JS) -->
+            <div class="product-toolbar">
+                <form class="product-search-form"
+                      th:action="@{/product-list/{line}(line=${productLine})}"
+                      method="get">
+                    <input type="hidden" name="page" value="0">
+                    <div class="product-search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text"
+                               name="search"
+                               th:value="${search}"
+                               placeholder="Search products...">
+                    </div>
+                    <button type="submit" class="product-search-btn">Search</button>
+                    <a th:if="${!#strings.isEmpty(search)}"
+                       th:href="@{/product-list/{line}(line=${productLine})}"
+                       class="product-clear-btn">Clear</a>
+                </form>
+
+                <a class="add-product-btn"
+                   th:href="@{/product-list/{line}(line=${productLine}, modal='add', search=${search}, page=${currentPage})}">
+                    <i class="fa-solid fa-plus"></i>
+                    Add Vehicle
+                </a>
+            </div>
+
+            <!-- Category Heading -->
+            <div class="product-heading">
+                <i class="fa-solid fa-car-side"></i>
+                <div>
+                    <h2 th:text="${productLine}">Classic Cars</h2>
+                    <p>
+                        View all
+                        <span th:text="${productLine}">Classic Cars</span>
+                        products
+                    </p>
+                </div>
+            </div>
+
+            <!-- Product Table -->
+            <div class="table-container">
+                <table class="product-table">
+                    <thead>
+                    <tr>
+                        <th>Product Code</th>
+                        <th>Product Name</th>
+                        <th>Product Line</th>
+                        <th>Buy Price</th>
+                        <th>MSRP</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="product : ${products}">
+                        <td th:text="${product.productCode ?: '-'}">S10_1678</td>
+                        <td th:text="${product.productName ?: '-'}">1969 Harley Davidson</td>
+                        <td th:text="${product.productLine ?: productLine}">Classic Cars</td>
+                        <td th:text="${product.buyPrice != null ? #numbers.formatDecimal(product.buyPrice, 1, 2) : '-'}">48.81</td>
+                        <td th:text="${product.msrp != null ? #numbers.formatDecimal(product.msrp, 1, 2) : '-'}">95.70</td>
+                        <td>
+                            <a class="table-btn update-btn"
+                               th:href="@{/product-list/{line}(line=${productLine}, modal='update', productCode=${product.productCode}, search=${search}, page=${currentPage})}">
+                                Update
+                            </a>
+                            <a class="table-btn view-btn"
+                               th:href="@{/product-list/{line}(line=${productLine}, modal='view', productCode=${product.productCode}, search=${search}, page=${currentPage})}">
+                                View
+                            </a>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(products)}">
+                        <td colspan="6" class="loading-message"
+                            th:text="${pageError != null ? pageError : 'No products found.'}">
+                            No products found.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination (Zero JS) -->
+            <div class="pagination" th:if="${totalPages > 1}">
+                <a th:if="${currentPage > 0}"
+                   class="page-btn"
+                   th:href="@{/product-list/{line}(line=${productLine}, search=${search}, page=${currentPage - 1})}">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </a>
+                <span th:unless="${currentPage > 0}" class="page-btn disabled">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </span>
+
+                <a th:each="p : ${#numbers.sequence(0, totalPages - 1)}"
+                   class="page-btn"
+                   th:classappend="${p == currentPage ? ' page-active' : ''}"
+                   th:href="@{/product-list/{line}(line=${productLine}, search=${search}, page=${p})}"
+                   th:text="${p + 1}">1</a>
+
+                <a th:if="${currentPage + 1 < totalPages}"
+                   class="page-btn"
+                   th:href="@{/product-list/{line}(line=${productLine}, search=${search}, page=${currentPage + 1})}">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+                <span th:unless="${currentPage + 1 < totalPages}" class="page-btn disabled">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </span>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- Add / Update / View Vehicle Fragments -->
+<div th:replace="~{product/fragments/add-vehicle :: addVehicleModal}"></div>
+<div th:replace="~{product/fragments/update-vehicle :: updateVehicleModal}"></div>
+<div th:replace="~{product/fragments/view-vehicle :: viewVehicleModal}"></div>
+
+</body>
+</html>

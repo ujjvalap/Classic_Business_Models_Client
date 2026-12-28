@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Order Management | Classic Models</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
+    <link rel="stylesheet" th:href="@{/css/orders.css}">
+</head>
+
+<body>
+
+<div class="main-layout">
+
+    <!-- Sidebar -->
+    <aside th:replace="~{fragments/sidebar :: sidebar('orders')}"></aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Classic Business Model</h2>
+            <div class="profile">
+                <i class="fa-solid fa-circle-user"></i>
+                Prachi
+            </div>
+        </header>
+
+        <section class="order-section">
+
+            <div class="page-heading">
+                <div>
+                    <h1>
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        Order Management
+                    </h1>
+                    <p>Manage customer orders and order details.</p>
+                </div>
+
+                <a th:href="@{/orders(modal='add', page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+                   class="btn-add">
+                    <i class="fa-solid fa-plus"></i>
+                    Add Order
+                </a>
+            </div>
+
+            <!-- Success / Backend Alerts -->
+            <div th:if="${successMessage != null}" class="alert-success" role="status">
+                <i class="fa-solid fa-circle-check"></i>
+                <span th:text="${successMessage}">Order saved.</span>
+            </div>
+
+            <div th:if="${pageError != null}" class="alert-error" role="alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span th:text="${pageError}">Error loading orders.</span>
+            </div>
+
+            <!-- Search and Filter -->
+            <form class="toolbar" th:action="@{/orders}" method="get">
+                <input type="hidden" name="page" value="0">
+
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="number"
+                           name="orderNumber"
+                           th:value="${searchOrderNumber}"
+                           placeholder="Search by Order ID"
+                           min="1"
+                           max="2147483647">
+                </div>
+
+                <select name="status" id="statusFilter">
+                    <option value="">All Status</option>
+                    <option value="Shipped" th:selected="${selectedStatus == 'Shipped'}">Shipped</option>
+                    <option value="In Process" th:selected="${selectedStatus == 'In Process'}">In Process</option>
+                    <option value="Cancelled" th:selected="${selectedStatus == 'Cancelled'}">Cancelled</option>
+                    <option value="Resolved" th:selected="${selectedStatus == 'Resolved'}">Resolved</option>
+                    <option value="On Hold" th:selected="${selectedStatus == 'On Hold'}">On Hold</option>
+                    <option value="Disputed" th:selected="${selectedStatus == 'Disputed'}">Disputed</option>
+                </select>
+
+                <button type="submit" class="btn-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    Search
+                </button>
+
+                <a th:href="@{/orders}" class="btn-reset">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    Reset
+                </a>
+            </form>
+
+            <!-- Order Table -->
+            <div class="table-container">
+                <table class="order-table">
+                    <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer Number</th>
+                        <th>Order Date</th>
+                        <th>Status</th>
+                        <th>Total Amount</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="order : ${orders}">
+                        <td th:text="${order.orderNumber}">10100</td>
+                        <td th:text="${order.customerNumber}">363</td>
+                        <td th:text="${order.orderDate}">2026-01-01</td>
+                        <td>
+                            <span class="status"
+                                  th:classappend="${'status-' + #strings.replace(#strings.toLowerCase(order.status), ' ', '-')}"
+                                  th:text="${order.status}">In Process</span>
+                        </td>
+                        <td th:text="${order.totalAmount != null ? #numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT') : '--'}">--</td>
+                        <td class="action-buttons">
+                            <a class="btn-edit"
+                               th:href="@{/orders(modal='edit', editOrder=${order.orderNumber}, page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}">
+                                <i class="fa-solid fa-pen"></i>
+                                Edit
+                            </a>
+                            <a class="btn-view"
+                               th:href="@{/orders(modal='view', editOrder=${order.orderNumber}, page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}">
+                                <i class="fa-solid fa-eye"></i>
+                                View
+                            </a>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(orders)}">
+                        <td colspan="6" class="empty-message">
+                            <i class="fa-solid fa-box-open"></i>
+                            <p>No orders found.</p>
+                            <a th:href="@{/orders}" class="reset-link">View all orders</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <!-- Pagination -->
+                <div class="pagination">
+                    <div class="page-info">
+                        <span th:text="${'Total Orders: ' + totalElements}">Total Orders: 0</span>
+                        <span> | </span>
+                        <span th:text="${'Page ' + (totalPages == 0 ? 0 : currentPage + 1) + ' of ' + totalPages}">Page 0 of 0</span>
+                    </div>
+
+                    <div class="page-buttons">
+                        <a th:if="${currentPage > 0}"
+                           th:href="@{/orders(page=${currentPage - 1},status=${selectedStatus},orderNumber=${searchOrderNumber})}"
+                           class="page-link">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            Previous
+                        </a>
+                        <span th:unless="${currentPage > 0}" class="page-link disabled">Previous</span>
+
+                        <a th:if="${currentPage + 1 < totalPages}"
+                           th:href="@{/orders(page=${currentPage + 1},status=${selectedStatus},orderNumber=${searchOrderNumber})}"
+                           class="page-link">
+                            Next
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                        <span th:unless="${currentPage + 1 < totalPages}" class="page-link disabled">Next</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- ADD AND EDIT ORDER POPUP (Pure CSS + Thymeleaf SSR) -->
+<div th:if="${modalMode == 'add' or modalMode == 'edit'}" class="order-modal-backdrop">
+    <a th:href="@{/orders(page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+       class="order-modal-backdrop-close"
+       aria-label="Close popup"></a>
+
+    <div class="order-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle" th:text="${isEdit ? 'Edit Order' : 'Add Order'}">Add Order</h2>
+                <a th:href="@{/orders(page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+                   class="modal-close"
+                   aria-label="Close popup">&times;</a>
+            </div>
+
+            <div class="modal-body">
+                <div th:if="${modalError != null}" class="alert-error" role="alert" th:text="${modalError}"></div>
+
+                <form th:action="@{/orders/save}" method="post" th:object="${orderForm}">
+                    <input type="hidden" name="isEdit" th:value="${isEdit}">
+                    <input type="hidden" name="existingCount" th:value="${existingCount}">
+                    <input type="hidden" name="filterPage" th:value="${currentPage}">
+                    <input type="hidden" name="filterStatus" th:value="${selectedStatus}">
+                    <input type="hidden" name="filterOrderNumber" th:value="${searchOrderNumber}">
+
+                    <h3 class="form-title">Order Information</h3>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="orderNumber">Order ID *</label>
+                            <input type="number" id="orderNumber" th:field="*{orderNumber}"
+                                   min="1" max="2147483647" th:readonly="${isEdit}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerNumber">Customer Number *</label>
+                            <input type="number" id="customerNumber" th:field="*{customerNumber}"
+                                   min="1" max="2147483647" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="orderDate">Order Date *</label>
+                            <input type="date" id="orderDate" th:field="*{orderDate}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="requiredDate">Required Date *</label>
+                            <input type="date" id="requiredDate" th:field="*{requiredDate}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="shippedDate">Shipped Date</label>
+                            <input type="date" id="shippedDate" th:field="*{shippedDate}">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="orderStatus">Status *</label>
+                            <select id="orderStatus" th:field="*{status}" required>
+                                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}">In Process</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="comments">Comments</label>
+                            <textarea id="comments" th:field="*{comments}" rows="3" placeholder="Enter comments"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="product-heading">
+                        <h3 class="form-title">Order Products</h3>
+                        <button type="submit" name="formAction" value="addItem" formnovalidate class="btn-add">
+                            <i class="fa-solid fa-plus"></i>
+                            Add Product
+                        </button>
+                    </div>
+
+                    <div class="product-table-container">
+                        <table class="product-table">
+                            <thead>
+                            <tr>
+                                <th>Sr. No.</th>
+                                <th>Product Code</th>
+                                <th>Quantity</th>
+                                <th>Price Each</th>
+                                <th>Total</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item, iterStat : *{items}">
+                                <td class="serial-number" th:text="${iterStat.count}">1</td>
+                                <td>
+                                    <input type="text"
+                                           class="product-code"
+                                           th:field="*{items[__${iterStat.index}__].productCode}"
+                                           th:readonly="${iterStat.index < existingCount}"
+                                           placeholder="Product code"
+                                           maxlength="15"
+                                           required>
+                                </td>
+                                <td>
+                                    <input type="number"
+                                           class="quantity"
+                                           th:field="*{items[__${iterStat.index}__].quantityOrdered}"
+                                           min="1"
+                                           max="2147483647"
+                                           step="1"
+                                           required>
+                                </td>
+                                <td>
+                                    <input type="number"
+                                           class="price"
+                                           th:field="*{items[__${iterStat.index}__].priceEach}"
+                                           min="0.01"
+                                           max="99999999.99"
+                                           step="0.01"
+                                           placeholder="0.00"
+                                           required>
+                                </td>
+                                <td class="row-total"
+                                    th:text="${#numbers.formatDecimal(rowTotals[iterStat.index], 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td>
+                                    <button type="submit"
+                                            class="btn-remove"
+                                            name="formAction"
+                                            th:value="${'removeItem:' + iterStat.index}"
+                                            formnovalidate
+                                            aria-label="Remove product"
+                                            th:disabled="${iterStat.index < existingCount or #lists.size(orderForm.items) <= 1}">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="grand-total">
+                        <span>Grand Total:</span>
+                        <strong th:text="${#numbers.formatDecimal(formGrandTotal, 1, 'COMMA', 2, 'POINT')}">0.00</strong>
+                    </div>
+
+                    <div class="form-actions">
+                        <a th:href="@{/orders(page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+                           class="btn-cancel">Cancel</a>
+                        <button type="submit" name="formAction" value="save" class="btn-save"
+                                th:text="${isEdit ? 'Update Order' : 'Save Order'}">Save Order</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW ORDER DETAILS POPUP (Pure CSS + Thymeleaf SSR) -->
+<div th:if="${modalMode == 'view'}" class="order-modal-backdrop">
+    <a th:href="@{/orders(page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+       class="order-modal-backdrop-close"
+       aria-label="Close popup"></a>
+
+    <div class="order-modal" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="viewTitle">Order Details</h2>
+                <a th:href="@{/orders(page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+                   class="modal-close"
+                   aria-label="Close popup">&times;</a>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="detail-item">
+                        <label>Order ID</label>
+                        <p th:text="${viewOrder.orderNumber}">--</p>
+                    </div>
+                    <div class="detail-item">
+                        <label>Customer Number</label>
+                        <p th:text="${viewOrder.customerNumber}">--</p>
+                    </div>
+                    <div class="detail-item">
+                        <label>Order Date</label>
+                        <p th:text="${viewOrder.orderDate != null ? viewOrder.orderDate : '--'}">--</p>
+                    </div>
+                    <div class="detail-item">
+                        <label>Required Date</label>
+                        <p th:text="${viewOrder.requiredDate != null ? viewOrder.requiredDate : '--'}">--</p>
+                    </div>
+                    <div class="detail-item">
+                        <label>Shipped Date</label>
+                        <p th:text="${viewOrder.shippedDate != null ? viewOrder.shippedDate : 'Not Shipped'}">Not Shipped</p>
+                    </div>
+                    <div class="detail-item">
+                        <label>Status</label>
+                        <p th:text="${viewOrder.status}">--</p>
+                    </div>
+                    <div class="detail-item full-width">
+                        <label>Comments</label>
+                        <p th:text="${!#strings.isEmpty(viewOrder.comments) ? viewOrder.comments : 'No comments'}">No comments</p>
+                    </div>
+                </div>
+
+                <h3 class="form-title">Product Details</h3>
+
+                <div class="product-table-container">
+                    <table class="product-table">
+                        <thead>
+                        <tr>
+                            <th>Sr. No.</th>
+                            <th>Product Code</th>
+                            <th>Quantity</th>
+                            <th>Price Each</th>
+                            <th>Total</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item, iterStat : ${viewItems}">
+                            <td class="serial-number" th:text="${iterStat.count}">1</td>
+                            <td th:text="${item.productCode ?: '--'}">S10_1678</td>
+                            <td th:text="${item.quantityOrdered}">1</td>
+                            <td th:text="${item.priceEach != null ? #numbers.formatDecimal(item.priceEach, 1, 'COMMA', 2, 'POINT') : '0.00'}">0.00</td>
+                            <td class="row-total" th:text="${#numbers.formatDecimal(viewLineTotals[iterStat.index], 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(viewItems)}">
+                            <td colspan="5">No products found.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grand-total">
+                    <span>Grand Total:</span>
+                    <strong th:text="${#numbers.formatDecimal(viewGrandTotal, 1, 'COMMA', 2, 'POINT')}">0.00</strong>
+                </div>
+
+                <div class="form-actions">
+                    <a th:href="@{/orders(page=${currentPage}, status=${selectedStatus}, orderNumber=${searchOrderNumber})}"
+                       class="btn-cancel">Close</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

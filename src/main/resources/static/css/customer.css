@@ -35,7 +35,67 @@
     align-items: center;
     gap: 16px;
     flex-wrap: wrap;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
+}
+
+.customer-search-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.customer-search-btn,
+.customer-reset-btn {
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+}
+
+.customer-search-btn {
+    border: none;
+    background: #0b4fd6;
+    color: #ffffff;
+}
+
+.customer-search-btn:hover {
+    background: #0a3a9e;
+}
+
+.customer-reset-btn {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.customer-reset-btn:hover {
+    background: #e2e8f0;
+}
+
+.customer-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    margin-bottom: 20px;
+}
+
+.customer-alert.success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.customer-alert.error {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
 }
 
 /* Search Box */
@@ -230,34 +290,36 @@
     margin-top: 24px;
 }
 
-.customer-pagination button {
-    min-width: 34px;
-    height: 34px;
-    padding: 0 10px;
+.customer-page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
     border: 1px solid #c9dcf8;
     border-radius: 8px;
     background: #ffffff;
     color: #0f1b3d;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
-    cursor: pointer;
     transition: all 0.2s;
 }
 
-.customer-pagination button:hover:not(:disabled) {
+.customer-page-link:hover:not(.disabled):not(.active) {
     background: #eaf2ff;
     border-color: #0b4fd6;
 }
 
-.customer-pagination button.active {
+.customer-page-link.active {
     background: #0b4fd6;
     border-color: #0b4fd6;
     color: #ffffff;
 }
 
-.customer-pagination button:disabled {
+.customer-page-link.disabled {
     opacity: 0.45;
-    cursor: not-allowed;
+    pointer-events: none;
 }
 
 /* Responsive Design */

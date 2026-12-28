@@ -1,31 +1,28 @@
 package com.classicbusinessmodel.classicbusinessmodel.api;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.StringJoiner;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Single lightweight API gateway for all frontend modules (Employees, Orders, Products, Categories, etc.).
- * Provides {@link #restClient()} for Java services and forwards every browser {@code /api/**} call to backend.
+ * Central HTTP client and typed JSON unwrapping helper shared across all module ApiServices.
  */
-@RestController
+@Component
 public class BackendApiClient {
+
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private final RestClient restClient;
     private final String backendUrl;
@@ -42,8 +39,8 @@ public class BackendApiClient {
 
     private static RestClient.Builder defaultBuilder() {
         var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofSeconds(10));
+        factory.setConnectTimeout(Duration.ofSeconds(4));
+        factory.setReadTimeout(Duration.ofSeconds(12));
         return RestClient.builder().requestFactory(factory);
     }
 
@@ -55,44 +52,114 @@ public class BackendApiClient {
         return backendUrl;
     }
 
-    /** Forwards any /api/** call from frontend HTML/JS to the backend server without browser CORS. */
-    @RequestMapping("/api/**")
-    public ResponseEntity<byte[]> proxyApi(HttpServletRequest req, @RequestBody(required = false) byte[] body) {
-        try {
-            var spec = restClient.method(HttpMethod.valueOf(req.getMethod())).uri(buildTargetUri(req));
-            if (req.getContentType() != null && !req.getContentType().isBlank()) {
-                spec.contentType(MediaType.parseMediaType(req.getContentType()));
-            }
-            if (body != null && body.length > 0) {
-                spec.body(body);
-            }
-            return spec.exchange((r, res) -> ResponseEntity.status(res.getStatusCode())
-                    .contentType(res.getHeaders().getContentType() != null ? res.getHeaders().getContentType() : MediaType.APPLICATION_JSON)
-                    .body(res.getBody().readAllBytes()));
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(("{\"message\":\"Could not reach backend at " + backendUrl.replace("\"", "") + ".\"}").getBytes(StandardCharsets.UTF_8));
-        }
+    /** Reads a JSON array, Spring Page ("content"), or wrapped ("data") response into a typed List. */
+    public <T> List<T> getList(String uri, Class<T> elementType, Object... uriVars) {
+        JsonNode root = restClient.get()
+                .uri(uri, uriVars)
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body(JsonNode.class);
+        return readList(root, elementType);
     }
 
-    private URI buildTargetUri(HttpServletRequest req) {
-        String path = req.getRequestURI();
-        String ctx = req.getContextPath();
-        if (ctx != null && !ctx.isEmpty() && path.startsWith(ctx)) {
-            path = path.substring(ctx.length());
+    /** Reads either a direct JSON object or a { "data": { ... } } response into a typed DTO. */
+    public <T> T getOne(String uri, Class<T> type, Object... uriVars) {
+        JsonNode root = restClient.get()
+                .uri(uri, uriVars)
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body(JsonNode.class);
+        return readObject(root, type);
+    }
+
+    public <T> List<T> readList(JsonNode root, Class<T> elementType) {
+        if (root == null || root.isNull()) {
+            return List.of();
         }
-        String query = req.getQueryString();
-        if ((query == null || query.isBlank()) && !req.getParameterMap().isEmpty()) {
-            var joiner = new StringJoiner("&");
-            req.getParameterMap().forEach((k, vals) -> {
-                for (String v : vals) {
-                    joiner.add(URLEncoder.encode(k, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(v == null ? "" : v, StandardCharsets.UTF_8));
+        JsonNode arrayNode = root.isArray() ? root : root.get("content");
+        if (arrayNode == null || !arrayNode.isArray()) {
+            arrayNode = root.get("data");
+        }
+        if (arrayNode == null || !arrayNode.isArray()) {
+            return List.of();
+        }
+        List<T> items = new ArrayList<>();
+        for (JsonNode item : arrayNode) {
+            if (item != null && !item.isNull()) {
+                items.add(JSON.treeToValue(item, elementType));
+            }
+        }
+        return items;
+    }
+
+    public <T> T readObject(JsonNode root, Class<T> type) {
+        JsonNode target = unwrapNode(root);
+        if (target == null || target.isNull() || target.isMissingNode()) {
+            return null;
+        }
+        return JSON.treeToValue(target, type);
+    }
+
+    public JsonNode unwrapNode(JsonNode root) {
+        if (root == null || root.isNull()) {
+            return null;
+        }
+        JsonNode current = root.isArray() && !root.isEmpty() ? root.get(0) : root;
+        if (current != null && current.isObject() && current.has("data") && current.get("data").isObject()) {
+            current = current.get("data");
+        }
+        return current;
+    }
+
+    public <T> T convert(JsonNode node, Class<T> type) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        return JSON.treeToValue(node, type);
+    }
+
+    /** Extracts a readable validation or API error message from a failed backend HTTP call. */
+    public String extractErrorMessage(Exception ex, String fallback) {
+        if (ex instanceof RestClientResponseException resEx) {
+            try {
+                Map<?, ?> bodyMap = resEx.getResponseBodyAs(Map.class);
+                String fromMap = extractMessageFromErrorMap(bodyMap);
+                if (!fromMap.isBlank()) {
+                    return fromMap;
+                }
+            } catch (Exception ignored) {
+                // Fall back to plain response text when body is not JSON
+            }
+            String raw = resEx.getResponseBodyAsString();
+            if (raw != null && !raw.isBlank() && !raw.trim().startsWith("<")) {
+                String trimmed = raw.trim();
+                return trimmed.length() > 200 ? trimmed.substring(0, 200) : trimmed;
+            }
+        }
+        return fallback;
+    }
+
+    private String extractMessageFromErrorMap(Map<?, ?> bodyMap) {
+        if (bodyMap == null || bodyMap.isEmpty()) {
+            return "";
+        }
+        Object errorsObj = bodyMap.get("errors");
+        if (errorsObj instanceof Map<?, ?> errors && !errors.isEmpty()) {
+            List<String> details = new ArrayList<>();
+            errors.values().forEach(v -> {
+                if (v != null && !v.toString().isBlank()) {
+                    details.add(v.toString().trim());
                 }
             });
-            query = joiner.toString();
+            if (!details.isEmpty()) {
+                return String.join(", ", details);
+            }
         }
-        String raw = backendUrl + path + (query != null && !query.isBlank() ? "?" + query : "");
-        return URI.create(raw.replace(" ", "%20"));
+        Object message = bodyMap.get("message");
+        if (message != null && !message.toString().isBlank()) {
+            return message.toString().trim();
+        }
+        Object detail = bodyMap.get("detail");
+        return detail != null ? detail.toString().trim() : "";
     }
 }

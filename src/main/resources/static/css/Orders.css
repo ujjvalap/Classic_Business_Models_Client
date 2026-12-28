@@ -424,10 +424,28 @@ a {
    POPUP MODAL WINDOW
 ================================ */
 
-.order-modal {
+.order-modal-backdrop {
     position: fixed;
     inset: 0;
-    margin: auto;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+
+.order-modal-backdrop-close {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    cursor: default;
+}
+
+.order-modal {
+    position: relative;
+    z-index: 1002;
     width: min(1000px, 92vw);
     max-width: 92vw;
     max-height: 90vh;
@@ -439,18 +457,10 @@ a {
     color: #1e293b;
     box-shadow: 0 25px 80px rgba(15, 23, 42, 0.35);
     overflow: hidden;
-}
-
-.order-modal[open] {
     animation: popupAnimation 0.2s ease-out;
 }
 
-.order-modal::backdrop {
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(3px);
-}
-
-body:has(.order-modal[open]) {
+body:has(.order-modal-backdrop) {
     overflow: hidden;
 }
 
@@ -783,23 +793,31 @@ body:has(.order-modal[open]) {
 ================================ */
 
 .alert-success {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     background: #dcfce7;
     color: #166534;
     border: 1px solid #bbf7d0;
     padding: 14px 18px;
-    border-radius: 8px;
+    border-radius: 10px;
     margin-bottom: 20px;
-    font-size: 13px;
+    font-size: 13.5px;
+    font-weight: 500;
 }
 
 .alert-error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     background: #fee2e2;
     color: #b91c1c;
     border: 1px solid #fecaca;
     padding: 14px 18px;
-    border-radius: 8px;
+    border-radius: 10px;
     margin-bottom: 20px;
-    font-size: 13px;
+    font-size: 13.5px;
+    font-weight: 500;
 }
 
 

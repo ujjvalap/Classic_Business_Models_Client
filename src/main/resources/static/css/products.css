@@ -24,13 +24,93 @@ body {
 }
 
 
+.back-categories-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    background: #eaf2ff;
+    color: #0b4fd6;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.back-categories-link:hover {
+    background: #dbe9ff;
+}
+
+.product-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 18px;
+}
+
+.product-alert.success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.product-alert.error {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
 /* ============ PRODUCT TOOLBAR ============ */
 
 .product-toolbar {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 22px;
+}
+
+.product-search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.product-search-btn,
+.product-clear-btn {
+    padding: 10px 15px;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.product-search-btn {
+    border: none;
+    background: #0b4fd6;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.product-search-btn:hover {
+    background: #083da8;
+}
+
+.product-clear-btn {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.product-clear-btn:hover {
+    background: #e2e8f0;
 }
 
 .product-search {
@@ -160,15 +240,19 @@ body {
 /* ============ TABLE ACTION BUTTONS ============ */
 
 .table-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
-    border-radius: 5px;
-    padding: 6px 9px;
+    border-radius: 6px;
+    padding: 6px 11px;
     color: white;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
-    margin-right: 3px;
+    margin-right: 4px;
+    transition: background 0.2s;
 }
 
 .update-btn {
@@ -198,30 +282,33 @@ body {
     margin-top: 18px;
 }
 
-.pagination button {
-    min-width: 31px;
-    height: 31px;
-    padding: 0 8px;
+.page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
     border: 1px solid #cbdcf5;
-    border-radius: 6px;
+    border-radius: 7px;
     background: white;
     color: #0a2f7d;
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
-    cursor: pointer;
+    transition: background 0.2s;
 }
 
-.pagination button:hover:not(:disabled) {
+.page-btn:hover:not(.disabled):not(.page-active) {
     background: #eaf2ff;
 }
 
-.pagination button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+.page-btn.disabled {
+    opacity: 0.45;
+    pointer-events: none;
 }
 
-.pagination button.page-active {
+.page-btn.page-active {
     background: #0b4fd6;
     color: white;
     border-color: #0b4fd6;
@@ -234,7 +321,8 @@ body {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(10, 31, 90, 0.52);
+    backdrop-filter: blur(3px);
     z-index: 1000;
     justify-content: center;
     align-items: center;
@@ -251,8 +339,9 @@ body {
     max-width: 750px;
     max-height: 90vh;
     overflow-y: auto;
-    border-radius: 12px;
-    padding: 25px;
+    border-radius: 16px;
+    padding: 26px 28px;
+    box-shadow: 0 24px 60px rgba(10, 47, 125, 0.26);
 }
 
 .modal-header {
@@ -337,12 +426,37 @@ body {
 
 .cancel-btn,
 .save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 11px 20px;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     cursor: pointer;
     font-family: inherit;
+    font-size: 13px;
     font-weight: 600;
+}
+
+.form-error-msg {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #b91c1c;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-top: 14px;
+}
+
+.view-field-value {
+    padding: 10px 12px;
+    background: #f8fbff;
+    border: 1px solid #e3edfc;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1e293b;
+    line-height: 1.5;
 }
 
 .cancel-btn {

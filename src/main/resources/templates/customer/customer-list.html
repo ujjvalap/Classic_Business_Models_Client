@@ -1,28 +1,15 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>ClassicModels - Customer List</title>
 
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet">
-
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <!-- Existing Common CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/style.css}">
-
-    <!-- Existing Employee Layout CSS -->
     <link rel="stylesheet" th:href="@{/css/employee-layout.css}">
-
-    <!-- Customer Specific CSS -->
     <link rel="stylesheet" th:href="@{/css/customer.css}">
 </head>
 
@@ -30,59 +17,62 @@
 
 <div class="main-layout">
 
-    <!-- ========== LEFT SIDEBAR ========== -->
+    <!-- LEFT SIDEBAR -->
     <aside th:replace="~{fragments/sidebar :: sidebar('customers')}"></aside>
-
 
     <!-- MAIN CONTENT -->
     <main class="content">
 
-        <!-- Page Header -->
         <header class="dashboard-header">
             <h3>ClassicModels - Customers</h3>
         </header>
 
-
-        <!-- Customer Section -->
         <section class="customer-section">
+
+            <!-- Status / Error Messages -->
+            <div th:if="${successMessage != null}" class="customer-alert success" role="status">
+                <i class="fa-solid fa-circle-check"></i>
+                <span th:text="${successMessage}">Customer saved!</span>
+            </div>
+
+            <div th:if="${pageError != null}" class="customer-alert error" role="alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span th:text="${pageError}">Error loading customers.</span>
+            </div>
 
             <!-- Search and Add Customer Toolbar -->
             <div class="customer-toolbar">
-
-                <div class="customer-search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-
-                    <input type="text"
-                           id="customerSearch"
-                           placeholder="Search customers by name...">
-                </div>
+                <form th:action="@{/customer-list}" method="get" class="customer-search-form">
+                    <input type="hidden" name="page" value="0">
+                    <div class="customer-search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text"
+                               name="search"
+                               th:value="${search}"
+                               placeholder="Search customers by name...">
+                    </div>
+                    <button type="submit" class="customer-search-btn">Search</button>
+                    <a th:if="${!#strings.isEmpty(search)}" th:href="@{/customer-list}" class="customer-reset-btn">Clear</a>
+                </form>
 
                 <a th:href="@{/customer-add}" class="add-customer-btn">
                     <i class="fa-solid fa-plus"></i>
                     Add Customer
                 </a>
-
             </div>
-
 
             <!-- Customer List Heading -->
             <div class="customer-heading">
-
                 <i class="fa-solid fa-users"></i>
-
                 <div>
                     <h2>Customer List</h2>
                     <p>View and manage all registered customers</p>
                 </div>
-
             </div>
-
 
             <!-- Customer Table -->
             <div class="customer-table-container">
-
                 <table class="customer-table">
-
                     <thead>
                     <tr>
                         <th>Sr. No.</th>
@@ -95,24 +85,55 @@
                     </tr>
                     </thead>
 
-                    <tbody id="customerTableBody">
-
-                    <tr>
-                        <td colspan="7" class="customer-message">
-                            Loading customers...
+                    <tbody>
+                    <tr th:each="customer, iterStat : ${customers}">
+                        <td th:text="${startIndex + iterStat.count}">1</td>
+                        <td th:text="${customer.customerName ?: ''}">Atelier graphique</td>
+                        <td th:text="${#strings.trim((customer.contactFirstName ?: '') + ' ' + (customer.contactLastName ?: ''))}">Contact</td>
+                        <td th:text="${customer.phone ?: ''}">555-0100</td>
+                        <td th:text="${customer.city ?: ''}">Nantes</td>
+                        <td th:text="${customer.country ?: ''}">France</td>
+                        <td>
+                            <a class="customer-action-btn customer-view-btn"
+                               th:href="@{/customer-view/{id}(id=${customer.effectiveCustomerNumber})}">
+                                <i class="fa-solid fa-eye"></i>
+                                View
+                            </a>
+                            <a class="customer-action-btn customer-edit-btn"
+                               th:href="@{/customer-update/{id}(id=${customer.effectiveCustomerNumber})}">
+                                <i class="fa-solid fa-pen"></i>
+                                Update
+                            </a>
                         </td>
                     </tr>
 
+                    <tr th:if="${#lists.isEmpty(customers)}">
+                        <td colspan="7" class="customer-message"
+                            th:text="${pageError != null ? pageError : 'No customers found.'}">
+                            No customers found.
+                        </td>
+                    </tr>
                     </tbody>
-
                 </table>
-
             </div>
 
-
             <!-- Customer Pagination -->
-            <div class="customer-pagination"
-                 id="customerPagination">
+            <div class="customer-pagination" th:if="${totalPages > 1}">
+                <a th:if="${currentPage > 0}"
+                   class="customer-page-link"
+                   th:href="@{/customer-list(search=${search}, page=${currentPage - 1})}">Previous</a>
+                <span th:unless="${currentPage > 0}" class="customer-page-link disabled">Previous</span>
+
+                <a th:each="p : ${#numbers.sequence(0, totalPages - 1)}"
+                   class="customer-page-link"
+                   th:classappend="${p == currentPage ? ' active' : ''}"
+                   th:href="@{/customer-list(search=${search}, page=${p})}"
+                   th:text="${p + 1}">1</a>
+
+                <a th:if="${currentPage + 1 < totalPages}"
+                   class="customer-page-link"
+                   th:href="@{/customer-list(search=${search}, page=${currentPage + 1})}">Next</a>
+                <span th:unless="${currentPage + 1 < totalPages}" class="customer-page-link disabled">Next</span>
             </div>
 
         </section>
@@ -120,10 +141,6 @@
     </main>
 
 </div>
-
-
-<!-- Customer JavaScript -->
-<script th:src="@{/js/customer.js}"></script>
 
 </body>
 </html>
